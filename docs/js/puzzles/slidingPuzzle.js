@@ -131,10 +131,6 @@ function renderSlidingPuzzle(container, state, gridSize) {
 
             btn.style.backgroundPosition = `${x}% ${y}%`;
 
-            if (isColorBlindMode()) {
-                btn.textContent = tile.value;
-            }
-
             btn.addEventListener("click", () => {
                 moveTile(index, state, container, gridSize);
             });
@@ -229,8 +225,4 @@ function setupKeys(state, container, gridSize) {
     };
 
     document.addEventListener("keydown", activeKeyHandler);
-}
-
-function isColorBlindMode() {
-    return !!window.getPyscheSettings?.()?.colorBlind;
 }
