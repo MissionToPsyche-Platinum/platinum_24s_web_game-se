@@ -135,120 +135,6 @@ body {
     left: 0;
 }
 
-/** Mobile-specific adjustments **/
-@media screen and (max-width: 600px) {
-    #main-menu {
-        width: 100%;
-        min-height: 100svh;
-        padding: 24px 16px;
-        box-sizing: border-box;
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        gap: 20px;
-    }
-
-    .main-menu-content {
-        position: relative;
-        isolation: isolate;
-        width: 100%;
-        max-width: 480px;
-        padding: 28px 18px;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 16px;
-        overflow: hidden;
-    }
-
-    .main-menu-content::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background-image: url("images/Psyche Asteroid Image.jpg");
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        z-index: 0;
-    }
-
-    .main-menu-content::after {
-        content: "";
-        position: absolute;
-        inset: 0;
-        background: rgba(15, 10, 25, 0.25);
-        z-index: 0;
-        pointer-events: none;
-    }
-
-    .psyche-asteroid {
-        display: none;
-    }
-
-    .title-container,
-    #start,
-    #button-row {
-        position: relative;
-        z-index: 1;
-    }
-
-    .title-container {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 6px;
-        text-align: center;
-    }
-
-    .main-title1 {
-        font-size: clamp(2.4rem, 10vw, 3.5rem);
-        margin: 0;
-        text-align: center;
-    }
-
-    .main-title2 {
-        font-size: clamp(1rem, 4.5vw, 1.4rem);
-        line-height: 1.3;
-        margin: 0;
-        text-align: center;
-    }
-
-    #start {
-        width: 75%;
-        min-height: 58px;
-        margin: 8px 0;
-        font-size: 1.2rem;
-    }
-
-    #button-row {
-        width: 100%;
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        gap: 12px;
-    }
-
-    #button-row .button {
-        width: 100%;
-        min-height: 56px;
-        padding: 10px;
-        font-size: 1.1rem;
-        box-sizing: border-box;
-    }
-
-    #main-menu .psyche-logo {
-        position: relative;
-        bottom: auto;
-        left: auto;
-        width: 85px;
-        height: 85px;
-        object-fit: contain;
-        align-self: center;
-    }
-}
-
 #nameCreationScreen {
     display: none;
     position: fixed;
@@ -310,49 +196,6 @@ body {
     font-family: Helvetica;
     max-width: 100%;
     cursor: pointer;
-}
-
-/**Mobile-specific adjustments**/
-@media (max-width: 600px) {
-    #nameCreationScreen {
-        padding: 16px;
-    }
-
-    #nameCreationHeader {
-        font-size: 1.1rem;
-    }
-
-    .name-row {
-        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-        gap: 8px;
-    }
-
-    #firstNameDropdownButton,
-    #lastNameDropdownButton {
-        width: 100%;
-        min-width: 0;
-        padding: 10px 6px;
-        font-size: 0.9rem;
-    }
-
-    #firstNameDisplay,
-    #lastNameDisplay {
-        width: 100%;
-        min-width: 0;
-        overflow-wrap: anywhere;
-    }
-
-    .dropdown-content {
-        width: calc(50% - 4px);
-        max-height: 180px;
-    }
-
-    #nameBackButton,
-    #beginGame {
-        max-width: 100%;
-        padding: 10px;
-        font-size: 0.9rem;
-    }
 }
 
 #beginGame {
@@ -1289,21 +1132,6 @@ body {
     box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
 }
 
-/** Mobile-specific adjustments **/
-@media screen and (max-width: 600px) {
-    .game-header {
-        height: 120px;
-        display: grid;
-        grid-template-columns: 1fr 100px;
-        grid-template-areas: "score and timer" "pause and settings";
-        gap: 10px;
-        width: 100%;
-        box-sizing: border-box;
-        padding: 15px 20px;
-        
-    }
-}
-
 .puzzle-header-actions {
     position: absolute;
     top: 50%;
@@ -1313,14 +1141,6 @@ body {
     align-items: center;
     gap: 10px;
     transform: translateY(-50%);
-}
-
-/** Mobile-specific adjustments **/
-@media screen and (max-width: 600px) {
-    .puzzle-header-actions {
-        display: flex;
-        flex-direction: column;
-    }
 }
 
 .puzzle-settings-btn {
@@ -1479,14 +1299,6 @@ body {
    color: #f9a000;
 }
 
-/** Mobile-specific adjustments **/
-@media screen and (max-width: 600px) {
-    #game-title {
-        font-size: 25px;
-        text-align: center;
-    }
-}
-
 .game-status-messages {
    width: 100%;
    min-height: 3.4em;
@@ -1534,13 +1346,6 @@ body {
     background: rgba(255, 255, 255, 0.12);
     color: #f9a000;
     font-weight: bold;
-}
-
-/** Mobile-specific adjustments **/
-@media screen and (max-width: 600px) {
-    .timer {
-        height: 90%;
-    }
 }
 
 #puzzle-screen .left-panel button {
@@ -1928,23 +1733,6 @@ body {
     line-height: 1.45;
     font-size: 0.95rem;
     color: #efe6ff;
-}
-
-@media (max-width: 960px) {
-   .puzzle-content {
-       flex-direction: column;
-   }
-
-   .left-panel,
-   #puzzle-container {
-       width: 100%;
-   }
-
-   #puzzle-window {
-       min-height: 60vh;
-       height: auto;
-   }
-
 }
 
 
@@ -2800,17 +2588,6 @@ button.tube-cell::-moz-focus-inner {
 	padding: 0 4px;
 }
 
-@media (max-width: 480px) {
-	.tube-puzzle-grid {
-    	padding: 6px;
-    	gap: 3px;
-	}
-
-	.tube-puzzle-layout {
-    	padding: 4px;
-	}
-}
-
 /* Subtle water-flow shimmer (decorative; not tied to solved path yet) */
 .tube-puzzle-flow-strip {
 	height: 4px;
@@ -2986,233 +2763,6 @@ button.tube-cell::-moz-focus-inner {
     display: none;
 }
 
-@media (max-width: 1445px), (max-height: 1445px) {
-    .maze-item {
-        /* padding-top: 25px; */
-        width: 80px;
-        height: 75px;
-    }
-}
-
-@media (max-width: 1200px), (max-height: 1200px) {
-    .maze-item {
-        /* padding-top: 20x; */
-        width: 70px;
-        height: 70px;
-    }
-}
-
-@media (max-width: 1045px), (max-height: 1045px) {
-    .maze-item {
-        /* padding-top: 15px; */
-        width: 65px;
-        height: 65px;
-        font-size: 24;
-    }
-}
-
-@media (max-width: 975px), (max-height: 975px) {
-    .maze-item {
-        /* padding-top: 10px; */
-        width: 55px;
-        height: 60px;
-    }
-}
-
-@media (max-width: 725px), (max-height: 725px) {
-    .maze-challenge-item {
-        /* padding-top: 10px; */
-        width: 35px;
-        height: 35px;
-    }
-}
-
-@media (max-width: 630px), (max-height: 630px) {
-    .maze-item {
-        /* padding-top: 5px; */
-        width: 45px;
-        height: 50px;
-        font-size: 20;
-    }
-    .maze-challenge-item {
-        width: 25px;
-        height: 25px;
-    }
-}
-
-@media (max-width: 530px), (max-height: 530px) {
-    .maze-item {
-        /* padding-top: 2px; */
-        width: 40px;
-        height: 45px;
-        font-size: 18;
-    }
-}
-
-@media (max-width: 400px), (max-height: 400px) {
-    .maze-item {
-        /* padding-top: 1px; */
-        width: 30px;
-        height: 30px;
-        font-size: 18;
-    }
-    .maze-challenge-item {
-        width: 20px;
-        height: 20px;
-    }
-}
-
-@media (max-width: 1080px), (max-height: 1080px){
-    .matching-grid-item {
-        /* padding-top: 50px; */
-        height: 145px;
-        width: 145px;
-    }
-    .matching-challenge-grid-item {
-        /* padding-top: 45px; */
-        height: 100%;
-        width: 100%;
-    }
-    .clicked-tile {
-        height: 145px;
-        width: 145px;
-    }
-    .clicked-challenge-tile {
-        height: 130px;
-        width: 130px;
-    }
-    #free-tile {
-        height: 130px;
-        width: 130px;
-        padding-top: 45px;
-    }
-    .matching-challenge-grid-item-front {
-        height: 130px;
-        width: 130px;
-    }
-}
-
-@media (max-width: 750px), (max-height: 750px){
-    .matching-challenge-grid-item {
-        /* padding-top: 35px; */
-        height: 110px;
-        width: 110px;
-    }
-    .matching-challenge-grid-item-front {
-        height: 110px;
-        width: 110px;
-    }
-    .clicked-challenge-tile {
-        height: 110px;
-        width: 110px;
-    }
-    #free-tile {
-        height: 110px;
-        width: 110px;
-        padding-top: 35px;
-        font-size: 24;
-    }
-    .matching-challenge-grid-item-front {
-        height: 110px;
-        width: 110px;
-    } 
-}
-
-@media (max-width: 660px), (max-height: 660px) {
-    .matching-grid-item {
-        /* padding-top: 40px; */
-        height: 120px;
-        width: 120px;
-    }
-    .matching-challenge-grid-item {
-        /* padding-top: 25px; */
-        height: 90px;
-        width: 90px;
-    }
-    .clicked-tile {
-        height: 120px;
-        width: 120px;
-    }
-    .clicked-challenge-tile {
-        height: 90px;
-        width: 90px;
-    }
-    #free-tile {
-        height: 90px;
-        width: 90px;
-        font-size: 20;
-        padding-top: 30px;
-    }
-    .matching-challenge-grid-item-front {
-        height: 90px;
-        width: 90px;
-    }
-}
-
-@media (max-width: 560px), (max-height: 560px) {
-    .matching-grid-item {
-        /* padding-top: 25px; */
-        height: 90px;
-        width: 90px;
-    }
-    .matching-challenge-grid-item {
-        /* padding-top: 15px; */
-        height: 70px;
-        width: 70px;
-    }
-    .clicked-tile {
-        height: 90px;
-        width: 90px;
-    }
-    .clicked-challenge-tile {
-        height: 70px;
-        width: 70px;
-    }
-    #free-tile {
-        font-size: 16;
-        padding-top: 20px;
-        height: 70px;
-        width: 70px;
-    }
-    .matching-challenge-grid-item-front {
-        height: 70px;
-        width: 70px;
-    }
-}
-
-@media (max-width: 400px), (max-height: 400px) {
-    .matching-grid-item {
-        /* padding-top: 10px; */
-        height: 60px;
-        width: 60px;
-    }
-    .matching-challenge-grid-item {
-        /* padding-top: 5px; */
-        height: 45px;
-        width: 45px;
-        font-size: 20;
-    }
-    #free-tile {
-        font-size: 14;
-        padding-top: 10px;
-        height: 45px;
-        width: 45px;
-        /* font-size: 8; */
-    }
-    .clicked-tile {
-        height: 60px;
-        width: 60px;
-    }
-    .clicked-challenge-tile {
-        height: 45px;
-        width: 45px;
-    }
-    .matching-challenge-grid-item-front {
-        height: 45px;
-        width: 45px;
-    }
-}
-
 .tangram-container {
     width: 100%;
     overflow-x: auto;
@@ -3233,4 +2783,3 @@ button.tube-cell::-moz-focus-inner {
     font-weight: 700;
     text-align: center;
 }
-
