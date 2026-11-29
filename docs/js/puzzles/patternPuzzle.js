@@ -155,7 +155,11 @@ export function startPatternPuzzle({ containerID }) {
        if (t && !t.disabled) t.focus({ preventScroll: true });
    }
 
-   async function showPattern() {
+	let isPlayingPattern = false;
+
+	async function showPattern() {
+	   if (isPlayingPattern) return;
+	   isPlayingPattern = true;
        acceptingInput = false;
        setTilesDisabled(true);
        userInput = [];
@@ -167,6 +171,7 @@ export function startPatternPuzzle({ containerID }) {
        acceptingInput = true;
        setTilesDisabled(false);
        focusTile(focusedIndex);
+	   isPlayingPattern = false;
    }
 
    function setStatus(message) {
