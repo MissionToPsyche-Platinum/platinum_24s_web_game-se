@@ -2735,15 +2735,13 @@ button.tube-cell::-moz-focus-inner {
 }
 
 .sliding-tile {
-
     width: 100%;
     height: 100%;
-  
     border: 1px solid #f0ffef;
     background-repeat: no-repeat;
     background-color: black;
-    color: white;
-    font-size: large;
+    color: transparent;
+    font-size: 0;
 }
 
 .sliding-tile.empty {
