@@ -226,22 +226,50 @@ function updateFlowPreview(level, gridEl, layoutEl) {
 	layoutEl?.classList.toggle("tube-puzzle-layout--color-blind", colorBlind);
 }
 
+function meteorFlyDurationMs(meteor) {
+	const raw = getComputedStyle(meteor).transitionDuration.split(",")[0]?.trim() || "2.2s";
+	if (raw.endsWith("ms")) {
+		return Number.parseFloat(raw) || 2200;
+	}
+	return (Number.parseFloat(raw) || 2.2) * 1000;
+}
+
 function flyMeteorToCraft(gridEl) {
-	if (document.documentElement.classList.contains("pysche-reduced-motion")) {
-		return;
-	}
-	const meteor = gridEl.querySelector(".tube-tile-image--meteor");
-	const craft = gridEl.querySelector(".tube-tile-image--spacecraft");
-	if (!meteor || !craft) {
-		return;
-	}
-	const from = meteor.getBoundingClientRect();
-	const to = craft.getBoundingClientRect();
-	const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-	const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-	meteor.classList.add("tube-tile-image--flying");
-	requestAnimationFrame(() => {
-		meteor.style.transform = `translate(${dx}px, ${dy}px)`;
+	return new Promise((resolve) => {
+		if (document.documentElement.classList.contains("pysche-reduced-motion")) {
+			resolve();
+			return;
+		}
+		const meteor = gridEl.querySelector(".tube-tile-image--meteor");
+		const craft = gridEl.querySelector(".tube-tile-image--spacecraft");
+		if (!meteor || !craft) {
+			resolve();
+			return;
+		}
+		const from = meteor.getBoundingClientRect();
+		const to = craft.getBoundingClientRect();
+		const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+		const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+		let finished = false;
+		const finish = () => {
+			if (finished) {
+				return;
+			}
+			finished = true;
+			meteor.removeEventListener("transitionend", onEnd);
+			resolve();
+		};
+		const onEnd = (event) => {
+			if (event.target === meteor && event.propertyName === "transform") {
+				finish();
+			}
+		};
+		meteor.addEventListener("transitionend", onEnd);
+		meteor.classList.add("tube-tile-image--flying");
+		requestAnimationFrame(() => {
+			meteor.style.transform = `translate(${dx}px, ${dy}px)`;
+		});
+		setTimeout(finish, meteorFlyDurationMs(meteor) + 120);
 	});
 }
 
@@ -251,8 +279,11 @@ function tryWin(level, gridEl, state) {
 	}
 	state.won = true;
 	setGridSolved(gridEl, true);
-	flyMeteorToCraft(gridEl);
-	solvePuzzle();
+	flyMeteorToCraft(gridEl).then(() => {
+		if (gridEl.isConnected) {
+			solvePuzzle();
+		}
+	});
 }
 
 function setSelectedPipe(gridEl, tracker, btn) {
