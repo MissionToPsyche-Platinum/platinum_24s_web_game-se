@@ -1,6 +1,6 @@
 
 
-export function calculateCetner(points) {
+export function calculateCenter(points) {
     const coords = points.split(" ").map(p => {
         const [x, y] = p.split(",").map(Number);
         return { x, y };
