@@ -175,10 +175,13 @@ startButton.addEventListener("click", function() {
 });
 firstNameButton.addEventListener("click", function(event) {
   event.stopPropagation();
+  closeNameDropdowns("first");
   firstNameMenu.classList.remove("fold");
   firstNameMenu.classList.add("show");
 });
-lastNameButton.addEventListener("click", function() {
+lastNameButton.addEventListener("click", function(event) {
+  event.stopPropagation();
+  closeNameDropdowns("last");
   lastNameMenu.classList.remove("fold");
   lastNameMenu.classList.add("show");
 });
@@ -625,25 +628,55 @@ function startPuzzle() {
   hideOverlay();
 }
 
+function closeNameDropdowns(keep) {
+  if (keep !== "first") {
+    firstNameMenu.classList.remove("show");
+    firstNameMenu.classList.add("fold");
+  }
+  if (keep !== "last") {
+    lastNameMenu.classList.remove("show");
+    lastNameMenu.classList.add("fold");
+  }
+}
+
+function hideMenuScreen(el) {
+  if (el) el.style.display = "none";
+}
+
+function closeOtherMenuScreens(keepId) {
+  const keep = new Set(Array.isArray(keepId) ? keepId : [keepId]);
+
+  if (!keep.has("settingsPopUp")) closeSettings();
+  else closeResetSettingsConfirm();
+
+  if (!keep.has("leaderBoardPopUp")) hideMenuScreen(leaderBoardPopUp);
+  if (!keep.has("instructionsPopUp")) hideMenuScreen(instructionsPopUp);
+  if (!keep.has("creditsPopUp")) hideMenuScreen(creditsPopUp);
+
+  if (!keep.has("exitPopUp")) closeExitConfirm();
+  if (!keep.has("menuConfirmPopUp")) closeMenuConfirm();
+  if (!keep.has("puzzleHelpPopUp")) hideMenuScreen(puzzleHelpPopUp);
+  if (!keep.has("resetSettingsPopUp")) closeResetSettingsConfirm();
+}
+
+window.closeOtherMenuScreens = closeOtherMenuScreens;
+
 //Loads the credits screen
 function startCredits() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("creditsPopUp");
   creditsPopUp.style.display = "block";
 }
 
 //Loads the leaderboard screen
 function startLeaderBoard() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("leaderBoardPopUp");
   renderLeaderboard();
   leaderBoardPopUp.style.display = "block";
 }
 
 //Loads the instructions screen
 function startInstructions() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("instructionsPopUp");
   instructionsPopUp.style.display = "block";
 }
 
@@ -679,8 +712,8 @@ function startNameCreation() {
   });
   sessionStorage.setItem("firstName", firstName);
   sessionStorage.setItem("lastName", lastName);
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens();
+  closeNameDropdowns();
   mainMenu.style.display = "none";
   nameCreationScreen.style.display = "block";
 }
@@ -710,7 +743,7 @@ function displayEmptyNameSelection() {
 
 function openSettings({ liveSafe = false } = {}) {
   if (!settingsPopUp) return;
-  closeExitConfirm();
+  closeOtherMenuScreens("settingsPopUp");
   loadGameplaySettings();
   setProfileNameDisplay(`${firstName} ${lastName}`.trim());
 
@@ -747,6 +780,7 @@ function closeSettings() {
 
 function openResetSettingsConfirm() {
   if (!resetSettingsPopUp) return;
+  closeOtherMenuScreens(["settingsPopUp", "resetSettingsPopUp"]);
   resetSettingsPopUp.style.display = "block";
 }
 
@@ -757,6 +791,7 @@ function closeResetSettingsConfirm() {
 
 function openExitConfirm() {
   if (!exitPopUp) return;
+  closeOtherMenuScreens("exitPopUp");
   pauseRunTimer();
   exitPopUp.style.display = "block";
 }
@@ -769,7 +804,7 @@ function closeExitConfirm() {
 
 function openMenuConfirm() {
   if (!menuConfirmPopUp) return;
-  if (puzzleHelpPopUp) puzzleHelpPopUp.style.display = "none";
+  closeOtherMenuScreens("menuConfirmPopUp");
   pauseRunTimer();
   menuConfirmPopUp.style.display = "block";
 }
