@@ -274,16 +274,24 @@ function flyMeteorToCraft(gridEl) {
 }
 
 function tryWin(level, gridEl, state) {
-	if (state.won || !isSourceConnectedToGoal(level)) {
-    	return;
-	}
-	state.won = true;
-	setGridSolved(gridEl, true);
-	flyMeteorToCraft(gridEl).then(() => {
-		if (gridEl.isConnected) {
-			solvePuzzle();
-		}
-	});
+    if (state.won || !isSourceConnectedToGoal(level)) {
+        return;
+    }
+    state.won = true;
+    setGridSolved(gridEl, true);
+
+    const layoutEl = gridEl.closest(".tube-puzzle-layout");
+    const resetBtn = layoutEl?.querySelector("#tube-reset-btn");
+    const shuffleBtn = layoutEl?.querySelector("#tube-shuffle-btn");
+
+    if (resetBtn) resetBtn.disabled = true;
+    if (shuffleBtn) shuffleBtn.disabled = true;
+
+    flyMeteorToCraft(gridEl).then(() => {
+        if (gridEl.isConnected) {
+            solvePuzzle();
+        }
+    });
 }
 
 function setSelectedPipe(gridEl, tracker, btn) {
