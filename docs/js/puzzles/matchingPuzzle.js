@@ -1,5 +1,7 @@
 import { solvePuzzle } from '../gameController.js';
 import { isMatchingPuzzleSolved } from './winConditions.js';
+import { playTone } from "../uiSounds.js";
+
 export function startMatchingPuzzle({ containerID }) {
     const settings = typeof window !== "undefined" ? window.getPyscheSettings?.() : undefined;
     const difficulty = settings?.difficulty === "challenge" ? "challenge" : "normal";
@@ -458,6 +460,7 @@ export function startMatchingPuzzle({ containerID }) {
             }
             item.classList.toggle("clicked");
             if (numberArray[element1Index] === numberArray[element2Index]) {
+                playCorrectPos();
                 if (!clickedElement1.querySelector('img')) {
                     clickedElement1.appendChild(imagesArray1[numberArray[element1Index]]);
                 }
@@ -478,6 +481,7 @@ export function startMatchingPuzzle({ containerID }) {
                 pairsFound++;
             }
             else {
+                playIncorrectPos();
                 clickedElement2.style.border = '4px solid #702963';
                 setTimeout(rehideNumber, 1000);
 
@@ -485,6 +489,7 @@ export function startMatchingPuzzle({ containerID }) {
             
             if (isMatchingPuzzleSolved(pairsFound, NUM_TILES)) {
                 pairsFound = 0;
+                playPuzzleWin();
                 solvePuzzle();
             }
         }
@@ -501,4 +506,18 @@ export function startMatchingPuzzle({ containerID }) {
         }
     }
 
+}
+
+function playCorrectPos() {
+    playTone({ freq: 620, duration: 0.09, peak: 0.1, type: "sine" });
+}
+
+function playIncorrectPos() {
+    playTone({ freq: 262, duration: 0.1, peak: 0.1, type: "sine" });
+}
+
+function playPuzzleWin() {
+    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
+    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
+    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
 }
