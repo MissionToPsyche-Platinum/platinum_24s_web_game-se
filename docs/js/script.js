@@ -1,4 +1,3 @@
-
  //Import files for name creation
 import { firstNames } from "./leaderboardNames.js";
 import { lastNames } from "./leaderboardNames.js";
@@ -175,10 +174,13 @@ startButton.addEventListener("click", function() {
 });
 firstNameButton.addEventListener("click", function(event) {
   event.stopPropagation();
+  closeNameDropdowns("first");
   firstNameMenu.classList.remove("fold");
   firstNameMenu.classList.add("show");
 });
-lastNameButton.addEventListener("click", function() {
+lastNameButton.addEventListener("click", function(event) {
+  event.stopPropagation();
+  closeNameDropdowns("last");
   lastNameMenu.classList.remove("fold");
   lastNameMenu.classList.add("show");
 });
@@ -211,6 +213,7 @@ let runTimerIsRunning = false;
 let runTimerElapsedMs = 0;
 let runTimerSegmentStart = 0;
 let timerHold = false;
+let playerPaused = false;
 
 
 function applyReducedMotion() {
@@ -361,8 +364,12 @@ function pauseRunTimer() {
 }
 
 function resumeRunTimer() {
-    if (!runActive || timerHold || runTimerIsRunning || document.hidden ||
-      settingsPopUp?.style.display === "block") return;
+  if (!runActive || timerHold || playerPaused ||
+      runTimerIsRunning || document.hidden ||
+      settingsPopUp?.style.display === "block" ||
+      exitPopUp?.style.display === "block" ||
+      menuConfirmPopUp?.style.display === "block" ||
+      puzzleHelpPopUp?.style.display === "block") return;
   runTimerSegmentStart = Date.now();
   runTimerIsRunning = true;
   startRunTimerTick();
@@ -386,6 +393,7 @@ function stopRunTimer() {
   }
   runActive = false;
   timerHold = false;
+  clearPlayerPaused();
   stopRunTimerTick();
   updateRunTimerDisplay();
   applyTimerVisibility();
@@ -395,12 +403,46 @@ function startRunTimer() {
   stopRunTimerTick();
   runActive = true;
   timerHold = false;
+  clearPlayerPaused();
   runTimerElapsedMs = 0;
   runTimerSegmentStart = Date.now();
   runTimerIsRunning = true;
   applyTimerVisibility();
   if (!runTimerDisplay || !runTimerEl) return;
   startRunTimerTick();
+}
+
+function applyPauseUi() {
+  gameScreen?.classList.toggle("is-paused", playerPaused);
+  const settingsBtn = document.getElementById("in-game-settings");
+  if (settingsBtn) settingsBtn.disabled = playerPaused;
+  const overlay = document.getElementById("game-paused-overlay");
+  if (overlay) overlay.setAttribute("aria-hidden", playerPaused ? "false" : "true");
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) {
+    pauseBtn.classList.toggle("is-paused", playerPaused);
+    pauseBtn.setAttribute("aria-label", playerPaused ? "Resume" : "Pause");
+    pauseBtn.setAttribute("title", playerPaused ? "Resume" : "Pause");
+    pauseBtn.setAttribute("aria-pressed", playerPaused ? "true" : "false");
+  }
+}
+
+function clearPlayerPaused() {
+  playerPaused = false;
+  applyPauseUi();
+}
+
+function setPlayerPaused(paused) {
+  playerPaused = Boolean(paused) && runActive && gameScreen?.style.display === "block";
+  applyPauseUi();
+  if (playerPaused) pauseRunTimer();
+  else resumeRunTimer();
+}
+
+function togglePlayerPaused() {
+  if (!runActive || gameScreen?.style.display !== "block") return;
+  if (settingsPopUp?.style.display === "block") return;
+  setPlayerPaused(!playerPaused);
 }
 
 function hideWinScreen() {
@@ -479,6 +521,8 @@ if (settingsButton && settingsPopUp && closeSettingsButton) {
   document.getElementById("in-game-settings")?.addEventListener("click", () => {
     openSettings({ liveSafe: true });
   });
+  document.getElementById("in-game-pause")?.addEventListener("click", togglePlayerPaused);
+  document.getElementById("resume-game")?.addEventListener("click", () => setPlayerPaused(false));
   if (resetSettingsButton) {
     resetSettingsButton.addEventListener("click", openResetSettingsConfirm);
   }
@@ -590,25 +634,55 @@ function startPuzzle() {
   hideOverlay();
 }
 
+function closeNameDropdowns(keep) {
+  if (keep !== "first") {
+    firstNameMenu.classList.remove("show");
+    firstNameMenu.classList.add("fold");
+  }
+  if (keep !== "last") {
+    lastNameMenu.classList.remove("show");
+    lastNameMenu.classList.add("fold");
+  }
+}
+
+function hideMenuScreen(el) {
+  if (el) el.style.display = "none";
+}
+
+function closeOtherMenuScreens(keepId) {
+  const keep = new Set(Array.isArray(keepId) ? keepId : [keepId]);
+
+  if (!keep.has("settingsPopUp")) closeSettings();
+  else closeResetSettingsConfirm();
+
+  if (!keep.has("leaderBoardPopUp")) hideMenuScreen(leaderBoardPopUp);
+  if (!keep.has("instructionsPopUp")) hideMenuScreen(instructionsPopUp);
+  if (!keep.has("creditsPopUp")) hideMenuScreen(creditsPopUp);
+
+  if (!keep.has("exitPopUp")) closeExitConfirm();
+  if (!keep.has("menuConfirmPopUp")) closeMenuConfirm();
+  if (!keep.has("puzzleHelpPopUp")) hideMenuScreen(puzzleHelpPopUp);
+  if (!keep.has("resetSettingsPopUp")) closeResetSettingsConfirm();
+}
+
+window.closeOtherMenuScreens = closeOtherMenuScreens;
+
 //Loads the credits screen
 function startCredits() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("creditsPopUp");
   creditsPopUp.style.display = "block";
 }
 
 //Loads the leaderboard screen
 function startLeaderBoard() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("leaderBoardPopUp");
   renderLeaderboard();
   leaderBoardPopUp.style.display = "block";
 }
 
 //Loads the instructions screen
 function startInstructions() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("instructionsPopUp");
   instructionsPopUp.style.display = "block";
 }
 
@@ -644,8 +718,8 @@ function startNameCreation() {
   });
   sessionStorage.setItem("firstName", firstName);
   sessionStorage.setItem("lastName", lastName);
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens();
+  closeNameDropdowns();
   mainMenu.style.display = "none";
   nameCreationScreen.style.display = "block";
 }
@@ -674,8 +748,8 @@ function displayEmptyNameSelection() {
 //Loads the settings screen. liveSafe hides run-locked options during a puzzle.
 
 function openSettings({ liveSafe = false } = {}) {
-  if (!settingsPopUp) return;
-  closeExitConfirm();
+  if (!settingsPopUp || playerPaused) return;
+  closeOtherMenuScreens("settingsPopUp");
   loadGameplaySettings();
   setProfileNameDisplay(`${firstName} ${lastName}`.trim());
 
@@ -685,6 +759,9 @@ function openSettings({ liveSafe = false } = {}) {
 
   // Disable gameplay interactions while in-game settings are open.
   if (gameScreen) gameScreen.inert = liveSafe;
+
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) pauseBtn.disabled = true;
 
   pauseRunTimer();
   settingsPopUp.style.display = "block";
@@ -702,6 +779,8 @@ function closeSettings() {
   if (resetSettingsButton) resetSettingsButton.disabled = false;
 
   settingsPopUp.style.display = "none";
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) pauseBtn.disabled = false;
 
   // Restore gameplay interactions after settings close.
   if (gameScreen) gameScreen.inert = false;
@@ -712,6 +791,7 @@ function closeSettings() {
 
 function openResetSettingsConfirm() {
   if (!resetSettingsPopUp) return;
+  closeOtherMenuScreens(["settingsPopUp", "resetSettingsPopUp"]);
   resetSettingsPopUp.style.display = "block";
 }
 
@@ -722,6 +802,7 @@ function closeResetSettingsConfirm() {
 
 function openExitConfirm() {
   if (!exitPopUp) return;
+  closeOtherMenuScreens("exitPopUp");
   pauseRunTimer();
   exitPopUp.style.display = "block";
 }
@@ -734,7 +815,7 @@ function closeExitConfirm() {
 
 function openMenuConfirm() {
   if (!menuConfirmPopUp) return;
-  if (puzzleHelpPopUp) puzzleHelpPopUp.style.display = "none";
+  closeOtherMenuScreens("menuConfirmPopUp");
   pauseRunTimer();
   menuConfirmPopUp.style.display = "block";
 }
@@ -795,6 +876,7 @@ window.holdRunTimer = holdRunTimer;
 window.releaseRunTimerHold = releaseRunTimerHold;
 window.isRunTimerRunning = () => runTimerIsRunning;
 window.getRunTimerMs = getRunTimerMs;
+window.isGamePaused = () => playerPaused;
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

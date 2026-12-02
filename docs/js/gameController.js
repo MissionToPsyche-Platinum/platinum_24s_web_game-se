@@ -419,6 +419,7 @@ function showPuzzleHelp() {
     const puzzleHelpText = document.getElementById("puzzleHelpText");
     const puzzleHelpPopUp = document.getElementById("puzzleHelpPopUp");
     if (puzzleHelpText) puzzleHelpText.textContent = help;
+    window.closeOtherMenuScreens?.("puzzleHelpPopUp");
     window.pauseRunTimer?.();
     if (puzzleHelpPopUp) puzzleHelpPopUp.style.display = "block";
 }

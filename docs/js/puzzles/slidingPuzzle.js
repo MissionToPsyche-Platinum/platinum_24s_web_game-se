@@ -127,10 +127,6 @@ function renderSlidingPuzzle(container, state, gridSize) {
 
             btn.style.backgroundPosition = `${x}% ${y}%`;
 
-            if (isColorBlindMode()) {
-                btn.textContent = tile.value;
-            }
-
             btn.addEventListener("click", () => {
                 moveTile(index, state, container, gridSize);
             });
@@ -157,6 +153,9 @@ function setupKeys(state, container, gridSize) {
             return;
         }
 		// Ignore arrow keys while a game popup is visible.
+        if (window.isGamePaused?.()) {
+            return;
+        }
         const popupIds = [
             "settingsPopUp",
             "puzzleHelpPopUp",
@@ -173,6 +172,12 @@ function setupKeys(state, container, gridSize) {
         if (popupOpen) {
             return;
         }
+		// Prevent keyboard movement while viewing the solved puzzle image.
+		const solvedOverlay = document.getElementById("solved-overlay");
+
+		if (solvedOverlay && getComputedStyle(solvedOverlay).display !== "none") {
+			return;
+		}
         // Allow normal typing and editing in form fields.
         const target = event.target;
         if (target instanceof Element &&
@@ -216,8 +221,4 @@ function setupKeys(state, container, gridSize) {
     };
 
     document.addEventListener("keydown", activeKeyHandler);
-}
-
-function isColorBlindMode() {
-    return !!window.getPyscheSettings?.()?.colorBlind;
 }
