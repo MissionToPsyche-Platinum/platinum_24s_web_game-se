@@ -123,7 +123,9 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         }
 
         e.preventDefault();
-        svg.setPointerCapture?.(e.pointerId);
+		//fix for challenge mode not rotating
+        //svg.setPointerCapture?.(e.pointerId);
+		target.setPointerCapture?.(e.pointerId);
         const point = getSvgPoint(e);
         selectedPiece = piece;
         offsetX = point.x - piece.x;
