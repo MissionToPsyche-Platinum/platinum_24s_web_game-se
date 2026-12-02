@@ -53,7 +53,8 @@ export function startPatternPuzzle({ containerID }) {
                <p id="pattern-mode">Mode: ${difficultyLabel}. Change this in Settings → Difficulty for timed runs.</p>
            </header>
            <p id="pattern-a11y-hint" class="pattern-hint">
-               Watch the tiles light up, then click them in the same order.
+               Watch the tiles light up, then repeat them in order. Click a tile, or press 1–4
+               (1 asteroid, 2 spacecraft, 3 Falcon, 4 ion thruster).
            </p>
            <div id="pattern-pad" role="group" aria-label="Pattern tiles" aria-describedby="pattern-a11y-hint">
                ${TILE_DEFS.map((tile, index) => `
