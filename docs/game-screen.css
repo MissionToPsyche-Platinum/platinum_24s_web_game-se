@@ -882,14 +882,24 @@
    background: transparent;
 }
 
+.pattern-tile:focus-visible {
+   outline-color: #fff;
+   box-shadow: 0 0 0 3px #302144, 0 0 0 6px #f9a000;
+}
+
 .pattern-tile--pressed,
 .pattern-tile--correct,
 .pattern-tile--wrong,
-.pattern-tile--playback {
+.pattern-tile--playback,
+.pattern-tile--pressed:focus-visible,
+.pattern-tile--correct:focus-visible,
+.pattern-tile--wrong:focus-visible,
+.pattern-tile--playback:focus-visible {
    opacity: 1;
 }
 
-.pattern-tile--pressed {
+.pattern-tile--pressed,
+.pattern-tile--pressed:focus-visible {
    transform: scale(0.96);
    outline-color: #fff;
    box-shadow: 0 0 0 3px #111, 0 0 12px rgba(255, 255, 255, 0.7);
@@ -924,11 +934,6 @@
 .pattern-tile--playback .pattern-tile-icon {
    transform: scale(1.1);
    filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.95)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.85));
-}
-
-.pattern-tile:focus-visible {
-   outline-color: #fff;
-   box-shadow: 0 0 0 3px #302144, 0 0 0 6px #f9a000;
 }
 
 .pattern-tile--disabled {

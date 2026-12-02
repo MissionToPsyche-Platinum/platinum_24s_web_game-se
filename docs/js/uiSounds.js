@@ -58,7 +58,10 @@ function buttonFromEvent(event) {
 }
 
 function isPuzzleTileButton(button) {
-  return button.classList.contains("tube-cell");
+  return (
+    button.classList.contains("tube-cell") ||
+    button.classList.contains("pattern-tile")
+  );
 }
 
 function playHover() {
