@@ -18,8 +18,8 @@ export function startTangramPuzzle({ containerID }) {
     const svg = document.getElementById("tangram-svg");
 
     
-    
-    const randomConfig = puzzleCombos[Math.floor(Math.random() * puzzleCombos.length)];
+    //Force state change of puzzle so when restarting a game you cannot get a pre-solved puzzle
+    const randomConfig = structuredClone(puzzleCombos[Math.floor(Math.random() * puzzleCombos.length)]);
     
 
     if (difficulty === "challenge") {
