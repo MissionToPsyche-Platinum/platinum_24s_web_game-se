@@ -29,7 +29,7 @@
         content: "";
         position: absolute;
         inset: 0;
-        background-image: url("images/Psyche Asteroid Image.jpg");
+        background-image: url("../images/Psyche Asteroid Image.jpg");
         background-size: cover;
         background-position: center;
         background-repeat: no-repeat;
