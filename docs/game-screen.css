@@ -1,3 +1,71 @@
+/* Teammate's puzzle layout + timer box styles */
+#puzzle-screen {
+    position: relative;
+    height: 100%;
+
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 16px;
+    background-image:
+        linear-gradient(45deg, rgba(244, 124, 51, 0.9), rgba(48, 33, 68, 0.82)),
+        url("images/Psyche_Image_Stars.jpg");
+    background-size: cover;
+    background-position: center;
+    color: #2a1b3d;
+}
+
+.puzzle-content {
+    display: flex;
+    flex-direction: row;
+    gap: 10px;
+    flex: 1 1 auto;
+    align-items: stretch;
+}
+
+.left-panel {
+    width: 25%;
+    min-width: 160px;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 20px;
+    padding: 20px;
+    border: 1px solid rgba(249, 160, 0, 0.35);
+    border-radius: 12px;
+    background: rgba(58, 43, 86, 0.52);
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
+
+}
+
+.game-header {
+    position: relative;
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    height: 80px;
+    padding: 0 120px 0 20px;
+    border: 1px solid rgba(249, 160, 0, 0.35);
+    border-radius: 12px;
+    background: rgba(62, 45, 90, 0.55);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
+}
+
+.puzzle-header-actions {
+    position: absolute;
+    top: 50%;
+    right: 12px;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    transform: translateY(-50%);
+}
+
 .game-status-messages {
    width: 100%;
    min-height: 3.4em;
@@ -1480,72 +1548,4 @@ button.tube-cell::-moz-focus-inner {
     color: #702963;
     font-weight: 700;
     text-align: center;
-}
-
-/* Teammate's puzzle layout + timer box styles */
-#puzzle-screen {
-    position: relative;
-    height: 100%;
-
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    padding: 16px;
-    background-image:
-        linear-gradient(45deg, rgba(244, 124, 51, 0.9), rgba(48, 33, 68, 0.82)),
-        url("images/Psyche_Image_Stars.jpg");
-    background-size: cover;
-    background-position: center;
-    color: #2a1b3d;
-}
-
-.puzzle-content {
-    display: flex;
-    flex-direction: row;
-    gap: 10px;
-    flex: 1 1 auto;
-    align-items: stretch;
-}
-
-.left-panel {
-    width: 25%;
-    min-width: 160px;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    align-items: center;
-    gap: 20px;
-    padding: 20px;
-    border: 1px solid rgba(249, 160, 0, 0.35);
-    border-radius: 12px;
-    background: rgba(58, 43, 86, 0.52);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.2);
-
-}
-
-.game-header {
-    position: relative;
-    z-index: 6;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    align-items: center;
-    width: 100%;
-    height: 80px;
-    padding: 0 120px 0 20px;
-    border: 1px solid rgba(249, 160, 0, 0.35);
-    border-radius: 12px;
-    background: rgba(62, 45, 90, 0.55);
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.18);
-}
-
-.puzzle-header-actions {
-    position: absolute;
-    top: 50%;
-    right: 12px;
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    transform: translateY(-50%);
 }

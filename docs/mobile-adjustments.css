@@ -430,3 +430,13 @@
         width: 45px;
     }
 }
+
+@media (max-width: 600px) {
+    .settings-volume {
+        grid-template-columns: minmax(0, 1fr) 2.5rem;
+    }
+
+    .settings-volume > span:first-child {
+        grid-column: 1 / -1;
+    }
+}
