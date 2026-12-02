@@ -988,6 +988,36 @@ body {
     margin-bottom: 12px;
 }
 
+#settingsPopUp input[type="checkbox"] {
+    appearance: none;
+    width: 1.15em;
+    height: 1.15em;
+    margin: 0;
+    flex-shrink: 0;
+    border: 2px solid #f9a000;
+    border-radius: 3px;
+    background-color: #221533;
+    accent-color: #f9a000;
+    cursor: pointer;
+}
+
+#settingsPopUp input[type="checkbox"]:checked {
+    background-color: #f9a000;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23302144' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round' d='M3.5 8.5l3 3 6-6'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 0.85em 0.85em;
+}
+
+#settingsPopUp input[type="checkbox"]:focus-visible {
+    outline: 3px solid rgba(249, 160, 0, 0.55);
+    outline-offset: 2px;
+}
+
+#settingsPopUp input[type="checkbox"]:hover {
+    filter: brightness(1.08);
+}
+
 .settings-volume {
     display: grid;
     grid-template-columns: 1fr minmax(0, 1fr) 2.5rem;
