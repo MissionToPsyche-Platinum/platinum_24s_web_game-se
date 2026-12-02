@@ -223,7 +223,7 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background-image: url("images/Psyche_Image_Stars.jpg");
+    background-image: url("../images/Psyche_Image_Stars.jpg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
@@ -290,7 +290,7 @@ body {
     left: 0;
     width: 100%;
     height: 100%;
-    background-image: url("images/Psyche_Image_Stars.jpg");
+    background-image: url("../images/Psyche_Image_Stars.jpg");
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
