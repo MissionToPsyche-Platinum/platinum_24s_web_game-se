@@ -55,7 +55,7 @@ export function startMazePuzzle({ containerID }) {
                     <p class='maze-instructions'>Use the arrow keys or the movement buttons (below) to navigate to Psyche</p>
                 </header>
                 <div class="maze-container" id="gridContainer">
-                    <div data-id="0" class="maze-item" tabIndex = "-1", id="start-tile"></div>
+                    <div data-id="0" class="maze-item" id="start-tile"></div>
                     <div data-id="1" class="maze-item">Tile 1</div>
                     <div data-id="2" class="maze-item">Tile 2</div>
                     <div data-id="3" class="maze-item">Tile 3</div>
@@ -431,15 +431,9 @@ export function startMazePuzzle({ containerID }) {
 
     const tileClass = difficulty === "normal" ? ".maze-item" : ".maze-challenge-item";
 
-    const mazeItems = document.querySelectorAll(tileClass);
     populateMazePuzzle();
 
-    const startTile = document.getElementById("start-tile");
-    startTile.focus();
-
-    mazeItems.forEach(item => {
-        item.addEventListener('keydown', handleKeyDown);
-    });
+    window.addEventListener('keydown', handleKeyDown)
 
     const upButton = document.getElementById("maze-up-button");
     const downButton = document.getElementById("maze-down-button");
@@ -636,10 +630,8 @@ export function startMazePuzzle({ containerID }) {
 
             solvePuzzle();
             index = 0;
-            const mazeItems = document.querySelectorAll(tileClass);
-            mazeItems.forEach(item => {
-                item.removeEventListener('keydown', handleKeyDown);
-            });
+            
+            window.removeEventListener('keydown', handleKeyDown)
 
             upButton.removeEventListener("click", moveUp);
             downButton.removeEventListener("click", moveDown);
