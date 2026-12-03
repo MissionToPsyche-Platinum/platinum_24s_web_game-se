@@ -13,6 +13,15 @@ import {
 
 const COLORS = ["red", "blue", "green", "yellow"];
 const COLOR_TONES_HZ = [329.63, 392.0, 261.63, 440.0]; // E4, G4, C4, A4
+const POPUP_IDS = [
+    "settingsPopUp",
+    "puzzleHelpPopUp",
+    "menuConfirmPopUp",
+    "exitPopUp",
+    "resetSettingsPopUp",
+];
+
+let activeKeyHandler = null;
 
 const TILE_DEFS = [
    { color: "red", icon: "asteroid.png", label: "asteroid", number: 1 },
@@ -123,22 +132,26 @@ export function startPatternPuzzle({ containerID }) {
    }
 
 
-   function clearFeedbackClasses(tile) {
+   function showTileFeedback(tile, kind) {
+       if (!tile) return;
        tile.classList.remove(
            "pattern-tile--pressed",
            "pattern-tile--correct",
            "pattern-tile--wrong",
-           "pattern-tile--playback",
        );
-   }
-
-   function showTileFeedback(tile, kind) {
-       if (!tile) return;
-       clearFeedbackClasses(tile);
        tile.classList.add("pattern-tile--pressed");
        if (kind === "correct") tile.classList.add("pattern-tile--correct");
        if (kind === "wrong") tile.classList.add("pattern-tile--wrong");
-       setTimeout(() => clearFeedbackClasses(tile), 220);
+       const pressedClass = "pattern-tile--pressed";
+       const resultClass = kind === "correct"
+           ? "pattern-tile--correct"
+           : kind === "wrong"
+               ? "pattern-tile--wrong"
+               : null;
+       setTimeout(() => {
+           tile.classList.remove(pressedClass);
+           if (resultClass) tile.classList.remove(resultClass);
+       }, 220);
    }
     function setTilesDisabled(disabled) {
        tiles.forEach((t) => {
@@ -194,17 +207,18 @@ export function startPatternPuzzle({ containerID }) {
        });
    }
 
-   async function onTileClick(event) {
-       if (!acceptingInput) return;
+   let stepLock = false;
 
-       const index = Number(event.currentTarget?.dataset.index);
-       if (Number.isNaN(index)) return;
+   function pressTile(index) {
+       if (!acceptingInput || stepLock || isPlayingPattern) return;
 
        const tile = tiles[index];
+       if (!tile || tile.disabled) return;
+
+       stepLock = true;
+       focusTile(index);
        playToneForIndex(index, { type: "press" });
        showTileFeedback(tile, "press");
-
-       await flashTile(index);
        userInput.push(index);
 
        if (!isCorrectStep(userInput, pattern)) {
@@ -213,16 +227,19 @@ export function startPatternPuzzle({ containerID }) {
            setStatus("Incorrect pattern. Try this round again.");
            acceptingInput = false;
            setTilesDisabled(true);
+           stepLock = false;
            setTimeout(showPattern, 1300);
            return;
        }
-        showTileFeedback(tile, "correct");
+
+       showTileFeedback(tile, "correct");
 
        if (isRoundComplete(userInput, pattern)) {
            if (isPatternPuzzleSolved(userInput, pattern, config.maxLength)) {
                playToneForIndex(index, { type: "correct" });
                setStatus("Great memory! Pattern solved.");
                acceptingInput = false;
+               stepLock = false;
                solvePuzzle();
                return;
            }
@@ -231,18 +248,39 @@ export function startPatternPuzzle({ containerID }) {
            pattern = createPattern(currentLength, COLORS.length);
            playToneForIndex(index, { type: "correct" });
            setStatus("Correct! Next pattern is longer.");
+           acceptingInput = false;
            setTilesDisabled(true);
+           stepLock = false;
            setTimeout(showPattern, 900);
+           return;
        }
+
+       stepLock = false;
    }
 
- function onKeyDown(e) {
-       if (window.isGamePaused?.()) return;
-       // Ignore if user is typing in an input somewhere (future-proof).
-       const tag = e.target?.tagName;
-       if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+   function isPopupOpen() {
+       return POPUP_IDS.some((id) => {
+           const popup = document.getElementById(id);
+           return popup && getComputedStyle(popup).display !== "none";
+       });
+   }
 
-       // Global shortcuts for this puzzle region.
+   function onTileClick(event) {
+       const index = Number(event.currentTarget?.dataset.index);
+       if (Number.isNaN(index)) return;
+       pressTile(index);
+   }
+
+   function onKeyDown(e) {
+       if (!containerID.isConnected || !containerID.querySelector("#pattern-pad")) return;
+       if (window.isGamePaused?.() || isPopupOpen()) return;
+
+       const target = e.target;
+       if (target instanceof Element &&
+           (target.closest("input, textarea, select") || target.isContentEditable)) {
+           return;
+       }
+
        if (e.key === "r" || e.key === "R") {
            e.preventDefault();
            showPattern();
@@ -252,7 +290,7 @@ export function startPatternPuzzle({ containerID }) {
        const numberIndex = ["1", "2", "3", "4"].indexOf(e.key);
        if (numberIndex !== -1) {
            e.preventDefault();
-           if (!tiles[numberIndex]?.disabled) tiles[numberIndex].click();
+           pressTile(numberIndex);
            return;
        }
 
@@ -263,10 +301,8 @@ export function startPatternPuzzle({ containerID }) {
        }
 
        if (e.key === "Enter" || e.key === " ") {
-           // Space key is " " in key values.
            e.preventDefault();
-           const t = tiles[focusedIndex];
-           if (t && !t.disabled) t.click();
+           pressTile(focusedIndex);
        }
    }
 
@@ -281,6 +317,11 @@ export function startPatternPuzzle({ containerID }) {
    });
 
    replayButton?.addEventListener("click", showPattern);
-   containerID.addEventListener("keydown", onKeyDown);
+
+   if (activeKeyHandler) {
+       document.removeEventListener("keydown", activeKeyHandler);
+   }
+   activeKeyHandler = onKeyDown;
+   document.addEventListener("keydown", activeKeyHandler);
    showPattern();
 }
