@@ -1,10 +1,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import {checkPosition , calculateCetner} from "./tangramPuzzleModel.js";
+import {checkPosition , calculateCenter} from "./tangramPuzzleModel.js";
 
 test("calculateCenter", () => {
-    const center = calculateCetner(
+    const center = calculateCenter(
         "400,300 400,400 500,400 500,300"
     );
 
@@ -13,7 +13,7 @@ test("calculateCenter", () => {
 });
 
 test("calculate triangle center", () => {
-     const center = calculateCetner("0,0 6,0 3,6");
+     const center = calculateCenter("0,0 6,0 3,6");
 
     assert.equal(center.cx, 3);
     assert.equal(center.cy, 2);
