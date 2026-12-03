@@ -523,6 +523,12 @@ if (settingsButton && settingsPopUp && closeSettingsButton) {
   });
   document.getElementById("in-game-pause")?.addEventListener("click", togglePlayerPaused);
   document.getElementById("resume-game")?.addEventListener("click", () => setPlayerPaused(false));
+  document.getElementById("restart-run")?.addEventListener("click", () => {
+    closeOtherMenuScreens();
+    setPlayerPaused(false);
+    startRunTimer();
+    window.onWinPlayAgain?.();
+  });
   if (resetSettingsButton) {
     resetSettingsButton.addEventListener("click", openResetSettingsConfirm);
   }
