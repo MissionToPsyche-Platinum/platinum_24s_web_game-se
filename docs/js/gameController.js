@@ -1,5 +1,6 @@
 import { puzzles } from "./puzzles/puzzleList.js";
 import { nextMissionFact, resetMissionFactQueue } from "./missionFactQueue.js";
+import { playTone } from "./uiSounds.js";
 
 
 
@@ -31,6 +32,13 @@ let noSkipsLeftMessage = document.getElementById("no-skips-left-message");
 let puzzlesShown = [];
 let puzzleOutcomes = [];
 let puzzleSkipped = false;
+
+
+function playPuzzleWin() {
+    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
+    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
+    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
+}
 
 function skipPuzzleBreak() {
     if (puzzleBreakTimer === null) {
@@ -282,6 +290,7 @@ function skipPuzzle() {
 export function solvePuzzle() {
     const timeTaken = stopPuzzleTimer();
     const timeScore = calculateTimeScore(timeTaken);
+    playPuzzleWin();
     playerScore += correctScore;
     playerScore += timeScore;
     updateScore(0);
