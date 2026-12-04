@@ -4,8 +4,7 @@ import { isNumberLogicSolved } from "./winConditions.js";
 import { puzzleNotSolvedMessage } from "../gameController.js";
 import { puzzleSolvedMessage } from "../gameController.js";
 import { updateScore } from "../gameController.js";
-//Testing simplifying import from possibly unneeded function
-//import { fillSudokuPuzzle, isValid, shuffle } from "./numberLogicPuzzleHelpers.js";
+
 import { fillSudokuPuzzle } from "./numberLogicPuzzleHelpers.js";
 //9 x 9 sudoku puzzle implementation
 export function startNumberLogicPuzzle({ containerID }) {
@@ -211,29 +210,7 @@ export function startNumberLogicPuzzle({ containerID }) {
             }
         });
     }
-	//Testing removing unneeded functions
-	/*
-    //Determines if the board is valid (Numbers are generated correctly)
-    function isValid(board, row, col, num) {
-        //Rows
-        for(let i = 0; i < 9; i++) {
-            if (board[row][i] === num) return false;
-        }
-        //Columns
-        for(let i = 0; i < 9; i++) {
-            if (board[i][col] === num) return false;
-        }
 
-        const boxRow = Math.floor(row / 3) * 3;
-        const boxCol = Math.floor(col / 3) * 3;
-        for(let i = 0; i < 3; i++) {
-            for(let j = 0; j < 3; j++) {
-                if(board[boxRow + i][boxCol + j] === num) return false;
-            }
-        }
-        return true;
-    }
-	*/
     //Removes numbers for player input
     function removeCells(board, difficulty) {
         let count = difficulty;
