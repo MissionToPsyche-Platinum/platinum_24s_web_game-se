@@ -47,7 +47,6 @@ function playPuzzleWin() {
 
 function checkWin(pieces) {
     if(isTangramSolved(pieces)) {
-        playPuzzleWin();
         solvePuzzle();
     }
 }

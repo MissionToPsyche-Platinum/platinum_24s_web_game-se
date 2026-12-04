@@ -61,13 +61,6 @@ function setupHelpButton() {
 }
 
 
-
-function playPuzzleWin() {
-    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
-    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
-    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
-}
-
 function checkWin(state) {
     return isSlidingPuzzleSolved(state);
 }
@@ -90,7 +83,6 @@ function moveTile(index, state, container, gridSize) {
         renderSlidingPuzzle(container, state, gridSize);
 
         if (checkWin(state)) {
-            playPuzzleWin();
             solvePuzzle();
         }
     } else {

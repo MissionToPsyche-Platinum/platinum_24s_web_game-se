@@ -489,7 +489,6 @@ export function startMatchingPuzzle({ containerID }) {
             
             if (isMatchingPuzzleSolved(pairsFound, NUM_TILES)) {
                 pairsFound = 0;
-                playPuzzleWin();
                 solvePuzzle();
             }
         }
@@ -516,8 +515,4 @@ function playIncorrectPos() {
     playTone({ freq: 262, duration: 0.1, peak: 0.1, type: "sine" });
 }
 
-function playPuzzleWin() {
-    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
-    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
-    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
-}
+

@@ -17,11 +17,6 @@ function playTubeConnect() {
 	playTone({ freq: 620, duration: 0.09, peak: 0.1, type: "sine" });
 }
 
-function playTubeWin() {
-	playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
-	playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
-	playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
-}
 
 const STROKE = "#302144";
 const FLOW = "#1a8cff";
@@ -431,12 +426,10 @@ function wireRotation(gridEl, level, state, tracker, layoutEl) {
     	const flowAfter = getCellsConnectedToSource(level).size;
     	const alreadyWon = state.won;
     	tryWin(level, gridEl, state);
-    	if (state.won && !alreadyWon) {
-        	playTubeWin();
-    	} else if (flowAfter > flowBefore) {
-        	playTubeConnect();
-    	} else {
-        	playTubeRotate();
+		if (flowAfter > flowBefore) {
+        		playTubeConnect();
+    		} else {
+        		playTubeRotate();
     	}
 	});
 }
