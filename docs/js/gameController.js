@@ -1,11 +1,9 @@
 import { puzzles } from "./puzzles/puzzleList.js";
 import { nextMissionFact, resetMissionFactQueue } from "./missionFactQueue.js";
-import { startTangramPuzzle } from "./puzzles/tangramPuzzle.js";
 
 
-const solvePuzzleButton = document.getElementById("solve-puzzle");
+
 const skipPuzzleButton = document.getElementById("skip-puzzle");
-const gameScreenHeader = document.getElementById("second-header");
 const newGameButton = document.getElementById("new-game");
 const winMessage = document.getElementById("win-message");
 const solvePuzzleMessage = document.getElementById("solve-puzzle-message");
@@ -16,8 +14,6 @@ const skipBreakButton = document.getElementById("puzzle-break-skip");
 const displayFactMessage = document.getElementById("display-fact-message");
 const missionFactSection = document.getElementById("mission-fact");
 const missionFactTitle = document.getElementById("mission-fact-title");
-const gridContainer = document.getElementById("grid-container");
-const matchingHeader = document.getElementById("matching-header");
 const progressElement = document.getElementById("puzzles-completed");
 const progressBar = document.getElementById("puzzle-progress-bar");
 const puzzleHelpButton = document.getElementById("puzzle-help");
@@ -86,15 +82,7 @@ function tryShowMissionIntel(trigger) {
     }
     showRandomMissionFact();
 }
-/*
-export function updateScore(wrongAnswer) {
-    if(wrongAnswer === 0) {
-        currentScore.textContent = playerScore;
-    } else {
-        currentScore.textContent = currentScore.textContent - wrongAnswer;
-    }
-}
-*/ 
+ 
 //updated score penalty function
 export function updateScore(wrongAnswer) {
     if (wrongAnswer > 0) {
@@ -111,7 +99,7 @@ let isGameOver;
 let puzzleBreakTimer = null;
 
 const gameScreen = document.getElementById("puzzle-screen");
-const gamePageContent = gameScreen.innerHTML;
+
 
 
 const gameState = {
@@ -173,7 +161,6 @@ function startGame() {
 	playerScore = 0;
     updateScore(0);
     nextPuzzleButton.style.display = 'none';
-    solvePuzzleButton.disabled = false;
     nextPuzzleButton.disabled = true;
     if (newGameButton) newGameButton.style.display = 'none';
     if (winMessage) winMessage.style.display= 'none';
@@ -279,7 +266,6 @@ function skipPuzzle() {
         puzzleSkippedMessage.style.display = 'block';
         solvePuzzleMessage.style.display = 'none';
         tryShowMissionIntel(MISSION_INTEL_TRIGGER.skip);
-        solvePuzzleButton.disabled = true;
         puzzleHelpButton.disabled = true;
         updateSkipButtonState(false);
         markLatestPuzzle("skipped");
@@ -304,7 +290,6 @@ export function solvePuzzle() {
     puzzleSolvedMessage.style.display = 'block';
     solvePuzzleMessage.style.display = 'none';
     tryShowMissionIntel(MISSION_INTEL_TRIGGER.solve);
-    solvePuzzleButton.disabled = true;
     puzzleHelpButton.disabled = true;
     updateSkipButtonState(false);
     markLatestPuzzle("solved");
@@ -325,10 +310,7 @@ function detectWin() {
 }
 
 function updateHeader() {
-    //Removing duplicate button listener
-    //if (newGameButton) newGameButton.style.display = 'inline';
     if (winMessage) winMessage.style.display = 'block';
-    solvePuzzleButton.disabled = true;
     puzzleSolvedMessage.style.display = 'none';
     nextPuzzleButton.style.display = 'none';
     gameIsOver(true);
@@ -355,9 +337,7 @@ function displayNextPuzzle() {
     puzzleSkippedMessage.style.display = 'none';
     solvePuzzleMessage.style.display = 'block';
     puzzleSolvedMessage.style.display = 'none';
-    //clearMissionFact();
     nextPuzzleButton.disabled = true;
-    solvePuzzleButton.disabled = false;
     puzzleHelpButton.disabled = !settingHints.checked;
     updateSkipButtonState(true);
     const puzzle = gameState.puzzleOrder[gameState.nextPuzzleIndex];
@@ -431,7 +411,6 @@ function closePuzzleHelp() {
 }
 
 skipPuzzleButton.addEventListener("click", skipPuzzle);
-solvePuzzleButton.addEventListener("click", solvePuzzle);
 if (newGameButton) newGameButton.addEventListener("click", startGame);
 nextPuzzleButton.addEventListener("click", startPuzzleBreak);
 window.cancelPuzzleBreak = hidePuzzleBreak;
