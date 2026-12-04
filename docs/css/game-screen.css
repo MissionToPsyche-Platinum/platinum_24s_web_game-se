@@ -9,7 +9,7 @@
     padding: 16px;
     background-image:
         linear-gradient(45deg, rgba(244, 124, 51, 0.9), rgba(48, 33, 68, 0.82)),
-        url("images/Psyche_Image_Stars.jpg");
+        url("../images/Psyche_Image_Stars.jpg");
     background-size: cover;
     background-position: center;
     color: #2a1b3d;
