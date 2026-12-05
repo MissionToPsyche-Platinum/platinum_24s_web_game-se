@@ -1,11 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-// import {
-//     populateMatchingPuzzle,
-//     shuffleArray,
-//     rehideNumber
-// } from "./matchingPuzzle.js"
 
 function containsNumbersZeroToSevenTwice(arr){
     if (arr.length !== 16) return false;
