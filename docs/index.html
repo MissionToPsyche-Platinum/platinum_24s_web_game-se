@@ -3,7 +3,9 @@
     <meta charset = "UTF-8">
     <meta name = "viewport" content = "width=device-width, initial-scale=1.0">
     <title>Mission to Psyche</title>
-    <link rel = "stylesheet" href = "style.css">
+    <link rel = "stylesheet" href = "css/style.css">
+    <link rel = "stylesheet" href = "css/game-screen.css">
+    <link rel = "stylesheet" href = "css/mobile-adjustments.css">
 </head>
 
 <body>
@@ -29,13 +31,19 @@
             </div>
 
             <img src = "images/Psyche_LogoAssets/Badge_Solid/Color/Psyche_BadgeSolid_Color-JPG.jpg" alt = "Psyche Logo" class = "psyche-logo">
+        </section>
 
     <div id="settingsPopUp">
                 <h3>Settings</h3>
+                <p id="inGameSettingsNote" class="settings-live-note">
+                    These options apply immediately. Difficulty, profile, and reset stay locked during this mission.
+                </p>
+                <div class="settings-run-locked">
                 <p><strong>Profile</strong></p>
                 <label style="display: block; margin-bottom: 20px;">
                     <p>Display name (for leaderboard):<span id = "settingDisplayName" style="display: block; margin-bottom: 4px;">Astronaut</span></p>
                 </label>
+                </div>
                 <p><strong>Audio</strong></p>
                 <label style="display: flex; align-items: center; gap: 8px; margin-bottom: 8px; cursor: pointer;">
                     <input type="checkbox" id="settingSound" checked>
@@ -73,19 +81,42 @@
                     <input type="checkbox" id="settingColorBlind" style="margin-top: 3px;">
                     <span>Color-blind friendly (patterns and shapes, not color alone)</span>
                 </label>
-                <p>Difficulty for timed runs:</p>
+                <div class="settings-run-locked">
+                <p><strong>Difficulty for timed runs:</strong></p>
                 <label class="settings-difficulty">
                     <select id="settingDifficulty">
                         <option value="normal">Normal</option>
-                        <option value="challenge">Challenge (stricter timing later)</option>
+                        <option value="challenge">Challenge (harder puzzles)</option>
                     </select>
                 </label>
+                </div>
                 <div style="text-align: center; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;">
-                    <button type="button" id="resetSettings">Reset to defaults</button>
+                    <button type="button" id="resetSettings" class="settings-run-locked">Reset to defaults</button>
                     <button type="button" id="closeSettings">Close</button>
                 </div>
             </div>
-        </section>
+
+        <!-- Reset settings confirm popup -->
+        <div id="resetSettingsPopUp">
+            <div class="exit-icon-row">
+                <img
+                    src="images/Psyche_LogoAssets/Badge_Solid/Color/Psyche_BadgeSolid_Color-JPG.jpg"
+                    alt="Psyche mission badge"
+                    class="exit-logo"
+                >
+            </div>
+            <h2 class="exit-title">Reset Settings?</h2>
+            <p class="exit-subtitle">
+                You are about to restore <span class="exit-highlight">Mission to Psyche</span> to default settings.
+            </p>
+            <p class="exit-warning">
+                Audio, gameplay, and accessibility choices will reset. Your display name will be cleared.
+            </p>
+            <div class="exit-actions">
+                <button type="button" id="cancelResetSettings">Keep Settings</button>
+                <button type="button" id="confirmResetSettings">Reset to Defaults</button>
+            </div>
+        </div>
 
         <!-- Exit confirm popup -->
         <div id="exitPopUp">
@@ -268,7 +299,7 @@
          <section id = "creditsPopUp" class = "screen" style = "display: none;">
             Thank you for trying out Mission to Psyche!
             <br><br>
-            Developers: Mia Laboranti, Nour El Manjoury, Andrew Nachtsheim, Zackery Schaadt<br><br>
+            Developers: Mia Laboranti, Nour El Mangoury, Andrew Nachtsheim, Zackery Schaadt, Matt Anderson<br><br>
             This work was created in partial fulfillment of Arizona State University
             Capstone Course SER401. The work is a result of the Psyche
             Student Collaborations component of NASA’s Psyche Mission
@@ -286,30 +317,44 @@
         <!-- Puzzle screen -->
         <section id="puzzle-screen" class="screen" style="display: none;">
             <div class="game-header">
-                <h1 id="game-title">Puzzle Screen</h1>
-                <div id = "playerScorePanel">
-                    <p>Score: <span id = "currentScore">0</span></p>
+                <div id = "title-score-timer">
+                    <h1 id="game-title">Puzzle Screen</h1>
+                    <div id = "score-and-timer">
+                        <div id = "playerScorePanel">
+                            <p>Score: <span id = "currentScore">0</span></p>
+                        </div>
+                        <div class="timer">
+                            <p id="run-timer-display" style="margin: 0; font-size: 1.1rem; display: none;">
+                                Run time: <span id="run-timer">0:00</span>
+                            </p>
+                        </div>
+                    </div>
                 </div>
-                <div class="timer">
-                    <p id="run-timer-display" style="margin: 0; font-size: 1.1rem; display: none;">
-                        Run time: <span id="run-timer">0:00</span>
-                    </p>
+                <div class="puzzle-header-actions">
+                    <button type="button" id="in-game-pause" class="puzzle-settings-btn puzzle-pause-btn" aria-label="Pause" title="Pause" aria-pressed="false">
+                        <span class="puzzle-pause-icon" aria-hidden="true"></span>
+                    </button>
+                    <button type="button" id="in-game-settings" class="puzzle-settings-btn" aria-label="Open settings" title="Settings">
+                    <svg class="puzzle-settings-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                        <path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54A.49.49 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.72 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.23.4.34.6.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.26.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.59-.24 1.12-.56 1.62-.94l2.39.96c.22.12.47.01.6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z"/>
+                    </svg>
+                    </button>
                 </div>
             </div>
             <div class="puzzle-content">
                 <aside class="left-panel">
                     <div class="game-status-messages" aria-live="polite" aria-atomic="true">
                         <p id="solve-puzzle-message">Solve this puzzle to continue.</p>
-                        <p id="puzzle-solved-message">Puzzle solved! Please select next puzzle to continue.</p>
+                        <p id="puzzle-solved-message">Puzzle solved! Please wait for your next mission!</p>
                         <p id="puzzle-not-solved-message">That is not the solution. Try again.</p>
                         <p id="puzzle-skipped-message">Puzzle skipped. You have <span id="skipsLeft">2</span> more skips.</p>
                         <p id="no-skips-left-message">You have no skips left.</p>
                     </div>
                     <button class="back-to-menu">Back to Main Menu</button>
                     <button id="skip-puzzle">Skip Puzzle</button>
-                    <button id="solve-puzzle">Solve Puzzle</button>
                     <button id="next-puzzle">Next Puzzle</button>
                     <button id="puzzle-help">Show Puzzle Help</button>
+                    <button id="restart-run">Restart Run</button>
 
                     <section id="mission-fact">
                         <div class="psyche-flight" aria-hidden="true">
@@ -379,6 +424,7 @@
                         <p class="puzzle-break-label">Short break</p>
                         <p id="puzzle-break-count">3</p>
                         <p class="puzzle-break-hint">Next puzzle incoming</p>
+                        <button id="puzzle-break-skip" class="button">Skip Break</button>
                     </div>
                     <header id = "welcome">Welcome <span id = "playerNameDisplay"></span></header>
                     <section id="puzzle-window">
@@ -386,11 +432,22 @@
                     </section>
                     <section class="bottom-panel">
                         <div class="game-status">
+                            <ol id="puzzle-status-track" class="puzzle-status-track" aria-label="Puzzle status"></ol>
                             <p id="puzzles-completed">Puzzles completed: 0 / 5</p>
                             <progress id="puzzle-progress-bar" max="5" value="0" aria-labelledby="puzzles-completed"></progress>
                         </div>
                     </section>
                 </main>
+            </div>
+            <div id="game-paused-overlay" role="dialog" aria-modal="true" aria-labelledby="game-paused-title" aria-hidden="true">
+                <div class="game-paused-card">
+                    <p class="game-paused-kicker">Mission hold</p>
+                    <h2 id="game-paused-title" class="exit-title">Game Paused</h2>
+                    <p class="exit-subtitle">The run timer is stopped. Puzzle controls are locked until you resume.</p>
+                    <div class="exit-actions">
+                        <button type="button" id="resume-game">Resume ▶</button>
+                    </div>
+                </div>
             </div>
         </section>
 

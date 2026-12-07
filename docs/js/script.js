@@ -1,6 +1,7 @@
-//Import files for name creation
+ //Import files for name creation
 import { firstNames } from "./leaderboardNames.js";
 import { lastNames } from "./leaderboardNames.js";
+import "./uiSounds.js";
 
 //Constant values
 const LS = {
@@ -160,6 +161,9 @@ const menuConfirmPopUp = document.getElementById("menuConfirmPopUp");
 const cancelMenuReturnButton = document.getElementById("cancelMenuReturn");
 const confirmMenuReturnButton = document.getElementById("confirmMenuReturn");
 const puzzleHelpPopUp = document.getElementById("puzzleHelpPopUp");
+const resetSettingsPopUp = document.getElementById("resetSettingsPopUp");
+const cancelResetSettingsButton = document.getElementById("cancelResetSettings");
+const confirmResetSettingsButton = document.getElementById("confirmResetSettings");
 
 // Event listeners for buttons
 document.addEventListener("DOMContentLoaded", () => {
@@ -170,10 +174,13 @@ startButton.addEventListener("click", function() {
 });
 firstNameButton.addEventListener("click", function(event) {
   event.stopPropagation();
+  closeNameDropdowns("first");
   firstNameMenu.classList.remove("fold");
   firstNameMenu.classList.add("show");
 });
-lastNameButton.addEventListener("click", function() {
+lastNameButton.addEventListener("click", function(event) {
+  event.stopPropagation();
+  closeNameDropdowns("last");
   lastNameMenu.classList.remove("fold");
   lastNameMenu.classList.add("show");
 });
@@ -206,6 +213,7 @@ let runTimerIsRunning = false;
 let runTimerElapsedMs = 0;
 let runTimerSegmentStart = 0;
 let timerHold = false;
+let playerPaused = false;
 
 
 function applyReducedMotion() {
@@ -289,12 +297,6 @@ function loadGameplaySettings() {
 }
 
 function resetSettingsToDefaults() {
-  if (
-    !confirm(
-      "Reset all settings to defaults? Your display name will be cleared."
-    )
-  )
-    return;
   Object.values(LS).forEach((k) => localStorage.removeItem(k));
   firstName = "";
   lastName = "";
@@ -362,7 +364,12 @@ function pauseRunTimer() {
 }
 
 function resumeRunTimer() {
-  if (!runActive || timerHold || runTimerIsRunning || document.hidden) return;
+  if (!runActive || timerHold || playerPaused ||
+      runTimerIsRunning || document.hidden ||
+      settingsPopUp?.style.display === "block" ||
+      exitPopUp?.style.display === "block" ||
+      menuConfirmPopUp?.style.display === "block" ||
+      puzzleHelpPopUp?.style.display === "block") return;
   runTimerSegmentStart = Date.now();
   runTimerIsRunning = true;
   startRunTimerTick();
@@ -386,6 +393,7 @@ function stopRunTimer() {
   }
   runActive = false;
   timerHold = false;
+  clearPlayerPaused();
   stopRunTimerTick();
   updateRunTimerDisplay();
   applyTimerVisibility();
@@ -395,12 +403,46 @@ function startRunTimer() {
   stopRunTimerTick();
   runActive = true;
   timerHold = false;
+  clearPlayerPaused();
   runTimerElapsedMs = 0;
   runTimerSegmentStart = Date.now();
   runTimerIsRunning = true;
   applyTimerVisibility();
   if (!runTimerDisplay || !runTimerEl) return;
   startRunTimerTick();
+}
+
+function applyPauseUi() {
+  gameScreen?.classList.toggle("is-paused", playerPaused);
+  const settingsBtn = document.getElementById("in-game-settings");
+  if (settingsBtn) settingsBtn.disabled = playerPaused;
+  const overlay = document.getElementById("game-paused-overlay");
+  if (overlay) overlay.setAttribute("aria-hidden", playerPaused ? "false" : "true");
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) {
+    pauseBtn.classList.toggle("is-paused", playerPaused);
+    pauseBtn.setAttribute("aria-label", playerPaused ? "Resume" : "Pause");
+    pauseBtn.setAttribute("title", playerPaused ? "Resume" : "Pause");
+    pauseBtn.setAttribute("aria-pressed", playerPaused ? "true" : "false");
+  }
+}
+
+function clearPlayerPaused() {
+  playerPaused = false;
+  applyPauseUi();
+}
+
+function setPlayerPaused(paused) {
+  playerPaused = Boolean(paused) && runActive && gameScreen?.style.display === "block";
+  applyPauseUi();
+  if (playerPaused) pauseRunTimer();
+  else resumeRunTimer();
+}
+
+function togglePlayerPaused() {
+  if (!runActive || gameScreen?.style.display !== "block") return;
+  if (settingsPopUp?.style.display === "block") return;
+  setPlayerPaused(!playerPaused);
 }
 
 function hideWinScreen() {
@@ -474,10 +516,21 @@ function playAgainFromWinScreen() {
 
 
 if (settingsButton && settingsPopUp && closeSettingsButton) {
-  settingsButton.addEventListener("click", openSettings);
+  settingsButton.addEventListener("click", () => openSettings({ liveSafe: false }));
   closeSettingsButton.addEventListener("click", closeSettings);
+  document.getElementById("in-game-settings")?.addEventListener("click", () => {
+    openSettings({ liveSafe: true });
+  });
+  document.getElementById("in-game-pause")?.addEventListener("click", togglePlayerPaused);
+  document.getElementById("resume-game")?.addEventListener("click", () => setPlayerPaused(false));
+  document.getElementById("restart-run")?.addEventListener("click", () => {
+    closeOtherMenuScreens();
+    setPlayerPaused(false);
+    startRunTimer();
+    window.onWinPlayAgain?.();
+  });
   if (resetSettingsButton) {
-    resetSettingsButton.addEventListener("click", resetSettingsToDefaults);
+    resetSettingsButton.addEventListener("click", openResetSettingsConfirm);
   }
   if (settingDisplayName) {
     settingDisplayName.addEventListener("blur", () => {
@@ -508,37 +561,7 @@ if (settingsButton && settingsPopUp && closeSettingsButton) {
   });
 }
 
-  if (resetSettingsButton) {
-    resetSettingsButton.addEventListener("click", resetSettingsToDefaults);
-  }
-  if (settingDisplayName) {
-    settingDisplayName.addEventListener("blur", () => {
-      localStorage.setItem(LS.displayName, settingDisplayName.value.trim());
-    });
-    settingDisplayName.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") settingDisplayName.blur();
-    });
-  }
-  settingsPopUp.addEventListener("change", (e) => {
-    const t = e.target;
-    if (t === settingSound || t === settingMusic || t === settingSoundVolume || t === settingMusicVolume) {
-      persistAudioControls();
-    } else if (t === settingShowTimer) {
-      localStorage.setItem(LS.timer, String(t.checked));
-      applyTimerVisibility();
-    } else if (t === settingHints) {
-      localStorage.setItem(LS.hints, String(t.checked));
-      applyDisabledHints();
-    } else if (t === settingReducedMotion) {
-      localStorage.setItem(LS.motion, String(t.checked));
-      applyReducedMotion();
-    } else if (t === settingColorBlind) {
-      localStorage.setItem(LS.colorBlind, String(t.checked));
-      applyColorBlindMode();
-    } else if (t === settingDifficulty)
-      localStorage.setItem(LS.diff, t.value);
-  });
-
+// Taiga Task #299: Duplicate settings listeners removed.
 settingSoundVolume?.addEventListener("input", persistAudioControls);
 settingMusicVolume?.addEventListener("input", persistAudioControls);
 
@@ -549,6 +572,13 @@ if (exitButton && exitPopUp && cancelExitButton && confirmExitButton) {
   exitButton.addEventListener("click", openExitConfirm);
   cancelExitButton.addEventListener("click", closeExitConfirm);
   confirmExitButton.addEventListener("click", confirmExitGame);
+}
+if (resetSettingsPopUp && cancelResetSettingsButton && confirmResetSettingsButton) {
+  cancelResetSettingsButton.addEventListener("click", closeResetSettingsConfirm);
+  confirmResetSettingsButton.addEventListener("click", () => {
+    resetSettingsToDefaults();
+    closeResetSettingsConfirm();
+  });
 }
 if (menuConfirmPopUp && cancelMenuReturnButton && confirmMenuReturnButton) {
   cancelMenuReturnButton.addEventListener("click", closeMenuConfirm);
@@ -610,25 +640,55 @@ function startPuzzle() {
   hideOverlay();
 }
 
+function closeNameDropdowns(keep) {
+  if (keep !== "first") {
+    firstNameMenu.classList.remove("show");
+    firstNameMenu.classList.add("fold");
+  }
+  if (keep !== "last") {
+    lastNameMenu.classList.remove("show");
+    lastNameMenu.classList.add("fold");
+  }
+}
+
+function hideMenuScreen(el) {
+  if (el) el.style.display = "none";
+}
+
+function closeOtherMenuScreens(keepId) {
+  const keep = new Set(Array.isArray(keepId) ? keepId : [keepId]);
+
+  if (!keep.has("settingsPopUp")) closeSettings();
+  else closeResetSettingsConfirm();
+
+  if (!keep.has("leaderBoardPopUp")) hideMenuScreen(leaderBoardPopUp);
+  if (!keep.has("instructionsPopUp")) hideMenuScreen(instructionsPopUp);
+  if (!keep.has("creditsPopUp")) hideMenuScreen(creditsPopUp);
+
+  if (!keep.has("exitPopUp")) closeExitConfirm();
+  if (!keep.has("menuConfirmPopUp")) closeMenuConfirm();
+  if (!keep.has("puzzleHelpPopUp")) hideMenuScreen(puzzleHelpPopUp);
+  if (!keep.has("resetSettingsPopUp")) closeResetSettingsConfirm();
+}
+
+window.closeOtherMenuScreens = closeOtherMenuScreens;
+
 //Loads the credits screen
 function startCredits() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("creditsPopUp");
   creditsPopUp.style.display = "block";
 }
 
 //Loads the leaderboard screen
 function startLeaderBoard() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("leaderBoardPopUp");
   renderLeaderboard();
   leaderBoardPopUp.style.display = "block";
 }
 
 //Loads the instructions screen
 function startInstructions() {
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens("instructionsPopUp");
   instructionsPopUp.style.display = "block";
 }
 
@@ -664,8 +724,8 @@ function startNameCreation() {
   });
   sessionStorage.setItem("firstName", firstName);
   sessionStorage.setItem("lastName", lastName);
-  closeExitConfirm();
-  closeSettings();
+  closeOtherMenuScreens();
+  closeNameDropdowns();
   mainMenu.style.display = "none";
   nameCreationScreen.style.display = "block";
 }
@@ -691,25 +751,64 @@ function displayEmptyNameSelection() {
 }
 
 
-//Loads the settings screen
-function openSettings() {
-  if (!settingsPopUp) return;
-  closeExitConfirm();
+//Loads the settings screen. liveSafe hides run-locked options during a puzzle.
+
+function openSettings({ liveSafe = false } = {}) {
+  if (!settingsPopUp || playerPaused) return;
+  closeOtherMenuScreens("settingsPopUp");
   loadGameplaySettings();
   setProfileNameDisplay(`${firstName} ${lastName}`.trim());
+
+  settingsPopUp.classList.toggle("settings-live-safe", liveSafe);
+  if (settingDifficulty) settingDifficulty.disabled = liveSafe;
+  if (resetSettingsButton) resetSettingsButton.disabled = liveSafe;
+
+  // Disable gameplay interactions while in-game settings are open.
+  if (gameScreen) gameScreen.inert = liveSafe;
+
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) pauseBtn.disabled = true;
+
   pauseRunTimer();
   settingsPopUp.style.display = "block";
 }
 
+
 //Closes the settings screen
+
 function closeSettings() {
   if (!settingsPopUp) return;
+  closeResetSettingsConfirm();
+
+  settingsPopUp.classList.remove("settings-live-safe");
+  if (settingDifficulty) settingDifficulty.disabled = false;
+  if (resetSettingsButton) resetSettingsButton.disabled = false;
+
   settingsPopUp.style.display = "none";
+  const pauseBtn = document.getElementById("in-game-pause");
+  if (pauseBtn) pauseBtn.disabled = false;
+
+  // Restore gameplay interactions after settings close.
+  if (gameScreen) gameScreen.inert = false;
+
   resumeRunTimer();
+}
+
+
+function openResetSettingsConfirm() {
+  if (!resetSettingsPopUp) return;
+  closeOtherMenuScreens(["settingsPopUp", "resetSettingsPopUp"]);
+  resetSettingsPopUp.style.display = "block";
+}
+
+function closeResetSettingsConfirm() {
+  if (!resetSettingsPopUp) return;
+  resetSettingsPopUp.style.display = "none";
 }
 
 function openExitConfirm() {
   if (!exitPopUp) return;
+  closeOtherMenuScreens("exitPopUp");
   pauseRunTimer();
   exitPopUp.style.display = "block";
 }
@@ -722,7 +821,7 @@ function closeExitConfirm() {
 
 function openMenuConfirm() {
   if (!menuConfirmPopUp) return;
-  if (puzzleHelpPopUp) puzzleHelpPopUp.style.display = "none";
+  closeOtherMenuScreens("menuConfirmPopUp");
   pauseRunTimer();
   menuConfirmPopUp.style.display = "block";
 }
@@ -783,6 +882,7 @@ window.holdRunTimer = holdRunTimer;
 window.releaseRunTimerHold = releaseRunTimerHold;
 window.isRunTimerRunning = () => runTimerIsRunning;
 window.getRunTimerMs = getRunTimerMs;
+window.isGamePaused = () => playerPaused;
 
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {

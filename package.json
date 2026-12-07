@@ -1,0 +1,9 @@
+{
+  "name": "platinum-24s-web-game-se",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test "
+
+  }
+}

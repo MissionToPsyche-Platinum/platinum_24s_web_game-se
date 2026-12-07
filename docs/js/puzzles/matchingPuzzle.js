@@ -1,4 +1,7 @@
 import { solvePuzzle } from '../gameController.js';
+import { isMatchingPuzzleSolved } from './winConditions.js';
+import { playTone } from "../uiSounds.js";
+
 export function startMatchingPuzzle({ containerID }) {
     const settings = typeof window !== "undefined" ? window.getPyscheSettings?.() : undefined;
     const difficulty = settings?.difficulty === "challenge" ? "challenge" : "normal";
@@ -73,6 +76,7 @@ export function startMatchingPuzzle({ containerID }) {
             <div id="puzzle-layout">
                 <header>
                     <h2 class="puzzle-title" id="matching-puzzle-header">Matching Puzzle</h2>
+                    <p class="matching-instructions">Click tiles to reveal and match images.</p>
                 </header>
                 <div class="matching-grid-container" id="gridContainer">
                     <div class="clicked-tile" data-id="0">
@@ -196,6 +200,7 @@ export function startMatchingPuzzle({ containerID }) {
             <div id="puzzle-layout">
                 <header>
                     <h2 class="puzzle-title" id="matching-puzzle-header">Matching Puzzle</h2>
+                    <p class="matching-instructions">Click tiles to reveal and match images.</p>
                 </header>
                 <div class="matching-challenge-grid-container" id="gridContainer">
                     <div class="clicked-challenge-tile" data-id="0">
@@ -455,6 +460,10 @@ export function startMatchingPuzzle({ containerID }) {
             }
             item.classList.toggle("clicked");
             if (numberArray[element1Index] === numberArray[element2Index]) {
+                playCorrectPos();
+                if (!clickedElement1.querySelector('img')) {
+                    clickedElement1.appendChild(imagesArray1[numberArray[element1Index]]);
+                }
                 clickedElement1.style.backgroundColor = '#301934';
                 clickedElement2.style.backgroundColor = '#301934';
                 clickedElement1.style.border = '2px solid rgba(249, 160, 0, 0.35)';
@@ -472,12 +481,13 @@ export function startMatchingPuzzle({ containerID }) {
                 pairsFound++;
             }
             else {
+                playIncorrectPos();
                 clickedElement2.style.border = '4px solid #702963';
                 setTimeout(rehideNumber, 1000);
 
             }
             
-            if (pairsFound === Math.floor(NUM_TILES/2)) {
+            if (isMatchingPuzzleSolved(pairsFound, NUM_TILES)) {
                 pairsFound = 0;
                 solvePuzzle();
             }
@@ -496,3 +506,13 @@ export function startMatchingPuzzle({ containerID }) {
     }
 
 }
+
+function playCorrectPos() {
+    playTone({ freq: 620, duration: 0.09, peak: 0.1, type: "sine" });
+}
+
+function playIncorrectPos() {
+    playTone({ freq: 262, duration: 0.1, peak: 0.1, type: "sine" });
+}
+
+

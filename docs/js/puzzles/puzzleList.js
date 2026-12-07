@@ -29,7 +29,7 @@ export const puzzles = [
     {
         name: "Maze Puzzle",
         start: startMazePuzzle,
-        helpText: "Navigate through the maze to reach the exit",
+        helpText: "Navigate through the maze to reach Psyche using the arrow keys or movement buttons.",
     },
     {
         name: "Sliding Puzzle",
@@ -45,6 +45,6 @@ export const puzzles = [
     {
        name: "Pattern Puzzle",
        start: startPatternPuzzle,
-        helpText: "Watch the flashing tiles, then click them in the same order. Each round is longer. Replay Pattern shows the sequence again. Tiles: asteroid 1, spacecraft 2, Falcon 3, ion thruster 4. Keyboard: 1–4 to press a tile, arrows to move, Enter or Space to press, R to replay.",
+        helpText: "Watch the flashing tiles, then repeat them in the same order. Each round is longer. Replay Pattern shows the sequence again. Number keys press tiles directly: 1 asteroid, 2 spacecraft, 3 Falcon, 4 ion thruster. Arrow keys move between tiles, Enter or Space presses the focused tile, and R replays the pattern.",
    }
 ];

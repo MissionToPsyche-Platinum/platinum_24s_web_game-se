@@ -1,22 +1,20 @@
 import { puzzles } from "./puzzles/puzzleList.js";
 import { nextMissionFact, resetMissionFactQueue } from "./missionFactQueue.js";
-import { startTangramPuzzle } from "./puzzles/tangramPuzzle.js";
+import { playTone } from "./uiSounds.js";
 
 
-const solvePuzzleButton = document.getElementById("solve-puzzle");
+
 const skipPuzzleButton = document.getElementById("skip-puzzle");
-const gameScreenHeader = document.getElementById("second-header");
 const newGameButton = document.getElementById("new-game");
 const winMessage = document.getElementById("win-message");
 const solvePuzzleMessage = document.getElementById("solve-puzzle-message");
 export const puzzleSolvedMessage = document.getElementById("puzzle-solved-message");
 export const puzzleNotSolvedMessage = document.getElementById("puzzle-not-solved-message");
 const nextPuzzleButton = document.getElementById("next-puzzle");
+const skipBreakButton = document.getElementById("puzzle-break-skip");
 const displayFactMessage = document.getElementById("display-fact-message");
 const missionFactSection = document.getElementById("mission-fact");
 const missionFactTitle = document.getElementById("mission-fact-title");
-const gridContainer = document.getElementById("grid-container");
-const matchingHeader = document.getElementById("matching-header");
 const progressElement = document.getElementById("puzzles-completed");
 const progressBar = document.getElementById("puzzle-progress-bar");
 const puzzleHelpButton = document.getElementById("puzzle-help");
@@ -32,7 +30,24 @@ let skipsLeft = document.getElementById("skipsLeft");
 let puzzleSkippedMessage = document.getElementById("puzzle-skipped-message");
 let noSkipsLeftMessage = document.getElementById("no-skips-left-message");
 let puzzlesShown = [];
+let puzzleOutcomes = [];
 let puzzleSkipped = false;
+
+
+function playPuzzleWin() {
+    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
+    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
+    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
+}
+
+function skipPuzzleBreak() {
+    if (puzzleBreakTimer === null) {
+        return;
+    }
+
+    hidePuzzleBreak();
+    displayNextPuzzle();
+}
 
 function clearMissionFact() {
     if (!displayFactMessage) return;
@@ -75,15 +90,7 @@ function tryShowMissionIntel(trigger) {
     }
     showRandomMissionFact();
 }
-/*
-export function updateScore(wrongAnswer) {
-    if(wrongAnswer === 0) {
-        currentScore.textContent = playerScore;
-    } else {
-        currentScore.textContent = currentScore.textContent - wrongAnswer;
-    }
-}
-*/ 
+ 
 //updated score penalty function
 export function updateScore(wrongAnswer) {
     if (wrongAnswer > 0) {
@@ -94,13 +101,13 @@ export function updateScore(wrongAnswer) {
 }
 
 const PUZZLES_TO_WIN = 5;
-const PUZZLE_BREAK_SECONDS = 3;
+const PUZZLE_BREAK_SECONDS = 5;
 const MAX_SKIPS = 2;
 let isGameOver;
 let puzzleBreakTimer = null;
 
 const gameScreen = document.getElementById("puzzle-screen");
-const gamePageContent = gameScreen.innerHTML;
+
 
 
 const gameState = {
@@ -156,12 +163,12 @@ function startPuzzleBreak() {
 function startGame() {
     hidePuzzleBreak();
     puzzlesShown = [];
-    gameState.solvedPuzzles = 0;
-    playerScore = 0;
+    puzzleOutcomes = [];
+	gameState.solvedPuzzles = 0;
+	gameState.nextPuzzleIndex = 0;
+	playerScore = 0;
     updateScore(0);
-    nextPuzzleButton.style.display = 'inline';
-    solvePuzzleButton.disabled = true;
-    solvePuzzleButton.style.display = 'none';
+    nextPuzzleButton.style.display = 'none';
     nextPuzzleButton.disabled = true;
     if (newGameButton) newGameButton.style.display = 'none';
     if (winMessage) winMessage.style.display= 'none';
@@ -267,15 +274,15 @@ function skipPuzzle() {
         puzzleSkippedMessage.style.display = 'block';
         solvePuzzleMessage.style.display = 'none';
         tryShowMissionIntel(MISSION_INTEL_TRIGGER.skip);
-        nextPuzzleButton.disabled = false;
-        solvePuzzleButton.disabled = true;
-        solvePuzzleButton.style.display = 'none';
         puzzleHelpButton.disabled = true;
         updateSkipButtonState(false);
+        markLatestPuzzle("skipped");
         updateProgress();
         window.holdRunTimer?.();
         if (detectWin()) {
             updateHeader();
+        } else {
+            startPuzzleBreak();
         }
     }
 }
@@ -283,6 +290,7 @@ function skipPuzzle() {
 export function solvePuzzle() {
     const timeTaken = stopPuzzleTimer();
     const timeScore = calculateTimeScore(timeTaken);
+    playPuzzleWin();
     playerScore += correctScore;
     playerScore += timeScore;
     updateScore(0);
@@ -291,15 +299,15 @@ export function solvePuzzle() {
     puzzleSolvedMessage.style.display = 'block';
     solvePuzzleMessage.style.display = 'none';
     tryShowMissionIntel(MISSION_INTEL_TRIGGER.solve);
-    nextPuzzleButton.disabled = false;
-    solvePuzzleButton.disabled = true;
-    solvePuzzleButton.style.display = 'none';
     puzzleHelpButton.disabled = true;
     updateSkipButtonState(false);
+    markLatestPuzzle("solved");
     updateProgress();
     window.holdRunTimer?.();
     if (detectWin()) {
         updateHeader();
+    } else {
+        startPuzzleBreak();
     }
 }
 
@@ -311,11 +319,7 @@ function detectWin() {
 }
 
 function updateHeader() {
-    
-    if (newGameButton) newGameButton.style.display = 'inline';
     if (winMessage) winMessage.style.display = 'block';
-    solvePuzzleButton.disabled = true;
-    solvePuzzleButton.style.display = 'none';
     puzzleSolvedMessage.style.display = 'none';
     nextPuzzleButton.style.display = 'none';
     gameIsOver(true);
@@ -342,17 +346,16 @@ function displayNextPuzzle() {
     puzzleSkippedMessage.style.display = 'none';
     solvePuzzleMessage.style.display = 'block';
     puzzleSolvedMessage.style.display = 'none';
-    clearMissionFact();
     nextPuzzleButton.disabled = true;
-    solvePuzzleButton.disabled = true;
-    solvePuzzleButton.style.display = 'none';
     puzzleHelpButton.disabled = !settingHints.checked;
     updateSkipButtonState(true);
     const puzzle = gameState.puzzleOrder[gameState.nextPuzzleIndex];
     gameState.currentPuzzle = puzzle;
     gameState.nextPuzzleIndex++;
     puzzlesShown.push(puzzle);
+    puzzleOutcomes.push("current");
     loadPuzzle(puzzle);
+    renderPuzzleStatus();
     startPuzzleTimer();
 }
 
@@ -371,6 +374,29 @@ function updateProgress() {
         progressBar.max = PUZZLES_TO_WIN;
         progressBar.value = solved;
     }
+    renderPuzzleStatus();
+}
+
+function puzzleShortName(puzzle) {
+    return (puzzle?.name || "Puzzle").replace(/ Puzzle$/i, "");
+}
+
+function markLatestPuzzle(status) {
+    if (!puzzleOutcomes.length) return;
+    puzzleOutcomes[puzzleOutcomes.length - 1] = status;
+}
+
+function renderPuzzleStatus() {
+    const track = document.getElementById("puzzle-status-track");
+    if (!track) return;
+    track.innerHTML = puzzlesShown.map((puzzle, i) => {
+        const status = puzzleOutcomes[i] || "current";
+        return `<li class="puzzle-status-chip is-${status}">
+            <span class="puzzle-status-index">${i + 1}</span>
+            <span class="puzzle-status-name">${puzzleShortName(puzzle)}</span>
+            <span class="puzzle-status-state">${status}</span>
+        </li>`;
+    }).join("");
 }
 
 function showPuzzleHelp() {
@@ -382,6 +408,7 @@ function showPuzzleHelp() {
     const puzzleHelpText = document.getElementById("puzzleHelpText");
     const puzzleHelpPopUp = document.getElementById("puzzleHelpPopUp");
     if (puzzleHelpText) puzzleHelpText.textContent = help;
+    window.closeOtherMenuScreens?.("puzzleHelpPopUp");
     window.pauseRunTimer?.();
     if (puzzleHelpPopUp) puzzleHelpPopUp.style.display = "block";
 }
@@ -393,12 +420,12 @@ function closePuzzleHelp() {
 }
 
 skipPuzzleButton.addEventListener("click", skipPuzzle);
-solvePuzzleButton.addEventListener("click", solvePuzzle);
 if (newGameButton) newGameButton.addEventListener("click", startGame);
 nextPuzzleButton.addEventListener("click", startPuzzleBreak);
 window.cancelPuzzleBreak = hidePuzzleBreak;
 puzzleHelpButton.addEventListener("click", showPuzzleHelp);
 document.getElementById("closePuzzleHelp")?.addEventListener("click", closePuzzleHelp);
+skipBreakButton.addEventListener("click", skipPuzzleBreak);
 
 window.onWinPlayAgain = startGame;
 

@@ -7,6 +7,16 @@ import {
    validateLevel,
 } from "./tubePuzzleModel.js";
 import { solvePuzzle } from "../gameController.js";
+import { playTone } from "../uiSounds.js";
+
+function playTubeRotate() {
+	playTone({ freq: 310, duration: 0.07, peak: 0.1, type: "triangle" });
+}
+
+function playTubeConnect() {
+	playTone({ freq: 620, duration: 0.09, peak: 0.1, type: "sine" });
+}
+
 
 const STROKE = "#302144";
 const FLOW = "#1a8cff";
@@ -211,33 +221,72 @@ function updateFlowPreview(level, gridEl, layoutEl) {
 	layoutEl?.classList.toggle("tube-puzzle-layout--color-blind", colorBlind);
 }
 
+function meteorFlyDurationMs(meteor) {
+	const raw = getComputedStyle(meteor).transitionDuration.split(",")[0]?.trim() || "2.2s";
+	if (raw.endsWith("ms")) {
+		return Number.parseFloat(raw) || 2200;
+	}
+	return (Number.parseFloat(raw) || 2.2) * 1000;
+}
+
 function flyMeteorToCraft(gridEl) {
-	if (document.documentElement.classList.contains("pysche-reduced-motion")) {
-		return;
-	}
-	const meteor = gridEl.querySelector(".tube-tile-image--meteor");
-	const craft = gridEl.querySelector(".tube-tile-image--spacecraft");
-	if (!meteor || !craft) {
-		return;
-	}
-	const from = meteor.getBoundingClientRect();
-	const to = craft.getBoundingClientRect();
-	const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-	const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-	meteor.classList.add("tube-tile-image--flying");
-	requestAnimationFrame(() => {
-		meteor.style.transform = `translate(${dx}px, ${dy}px)`;
+	return new Promise((resolve) => {
+		if (document.documentElement.classList.contains("pysche-reduced-motion")) {
+			resolve();
+			return;
+		}
+		const meteor = gridEl.querySelector(".tube-tile-image--meteor");
+		const craft = gridEl.querySelector(".tube-tile-image--spacecraft");
+		if (!meteor || !craft) {
+			resolve();
+			return;
+		}
+		const from = meteor.getBoundingClientRect();
+		const to = craft.getBoundingClientRect();
+		const dx = to.left + to.width / 2 - (from.left + from.width / 2);
+		const dy = to.top + to.height / 2 - (from.top + from.height / 2);
+		let finished = false;
+		const finish = () => {
+			if (finished) {
+				return;
+			}
+			finished = true;
+			meteor.removeEventListener("transitionend", onEnd);
+			resolve();
+		};
+		const onEnd = (event) => {
+			if (event.target === meteor && event.propertyName === "transform") {
+				finish();
+			}
+		};
+		meteor.addEventListener("transitionend", onEnd);
+		meteor.classList.add("tube-tile-image--flying");
+		requestAnimationFrame(() => {
+			meteor.style.transform = `translate(${dx}px, ${dy}px)`;
+		});
+		setTimeout(finish, meteorFlyDurationMs(meteor) + 120);
 	});
 }
 
 function tryWin(level, gridEl, state) {
-	if (state.won || !isSourceConnectedToGoal(level)) {
-    	return;
-	}
-	state.won = true;
-	setGridSolved(gridEl, true);
-	flyMeteorToCraft(gridEl);
-	solvePuzzle();
+    if (state.won || !isSourceConnectedToGoal(level)) {
+        return;
+    }
+    state.won = true;
+    setGridSolved(gridEl, true);
+
+    const layoutEl = gridEl.closest(".tube-puzzle-layout");
+    const resetBtn = layoutEl?.querySelector("#tube-reset-btn");
+    const shuffleBtn = layoutEl?.querySelector("#tube-shuffle-btn");
+
+    if (resetBtn) resetBtn.disabled = true;
+    if (shuffleBtn) shuffleBtn.disabled = true;
+
+    flyMeteorToCraft(gridEl).then(() => {
+        if (gridEl.isConnected) {
+            solvePuzzle();
+        }
+    });
 }
 
 function setSelectedPipe(gridEl, tracker, btn) {
@@ -300,6 +349,8 @@ function movePipeFocus(gridEl, rows, cols, dr, dc, tracker) {
 	}
 }
 
+let activeKeyHandler = null;
+
 function wireKeyboardNav(gridEl, rows, cols, tracker) {
 	const arrows = {
     	ArrowUp: [-1, 0],
@@ -307,28 +358,40 @@ function wireKeyboardNav(gridEl, rows, cols, tracker) {
     	ArrowLeft: [0, -1],
     	ArrowRight: [0, 1],
 	};
-	gridEl.addEventListener(
-    	"keydown",
-    	(e) => {
-        	const delta = arrows[e.key];
-        	if (!delta) {
-            	return;
-        	}
-        	const el = document.activeElement;
-        	if (
-            	!el ||
-            	el.tagName !== "BUTTON" ||
-            	!el.classList.contains("tube-cell") ||
-            	!gridEl.contains(el) ||
-            	el.disabled
-        	) {
-            	return;
-        	}
-        	e.preventDefault();
-        	movePipeFocus(gridEl, rows, cols, delta[0], delta[1], tracker);
-    	},
-    	true,
-	);
+	if (activeKeyHandler) {
+    	document.removeEventListener("keydown", activeKeyHandler);
+    	activeKeyHandler = null;
+	}
+	activeKeyHandler = (e) => {
+    	const delta = arrows[e.key];
+    	if (!delta) {
+        	return;
+    	}
+    	if (!gridEl.isConnected) {
+        	return;
+    	}
+    	const target = e.target;
+    	if (
+        	target instanceof Element &&
+        	(target.closest("input, textarea, select") || target.isContentEditable)
+    	) {
+        	return;
+    	}
+    	if (window.isGamePaused?.()) {
+        	return;
+    	}
+    	if (
+        	["settingsPopUp", "puzzleHelpPopUp", "menuConfirmPopUp", "resetSettingsPopUp"].some((id) => {
+            	const el = document.getElementById(id);
+            	return el && el.style.display === "block";
+        	})
+    	) {
+        	return;
+    	}
+    	e.preventDefault();
+    	movePipeFocus(gridEl, rows, cols, delta[0], delta[1], tracker);
+	};
+	document.addEventListener("keydown", activeKeyHandler);
 }
 
 function wireDpad(container, gridEl, rows, cols, tracker) {
@@ -356,10 +419,18 @@ function wireRotation(gridEl, level, state, tracker, layoutEl) {
     	const r = Number(btn.dataset.r);
     	const c = Number(btn.dataset.c);
     	const cell = level.cells[r][c];
+    	const flowBefore = getCellsConnectedToSource(level).size;
     	cell.rotation = (cell.rotation + 1) % 4;
     	updateFlowPreview(level, gridEl, layoutEl);
     	btn.focus({ preventScroll: true });
+    	const flowAfter = getCellsConnectedToSource(level).size;
+    	const alreadyWon = state.won;
     	tryWin(level, gridEl, state);
+		if (flowAfter > flowBefore) {
+        		playTubeConnect();
+    		} else {
+        		playTubeRotate();
+    	}
 	});
 }
 
@@ -381,13 +452,30 @@ function wireActions(layoutEl, gridEl, level, templateLevel, state, tracker) {
 	});
 
 	shuffleBtn?.addEventListener("click", () => {
-    	for (let r = 0; r < level.rows; r++) {
-        	for (let c = 0; c < level.cols; c++) {
-            	const cell = level.cells[r][c];
-            	if (cell.kind === "empty" || cell.kind === "source" || cell.kind === "goal") continue;
-            	cell.rotation = Math.floor(Math.random() * 4);
-        	}
-    	}
+    	let attempts = 0;
+
+		do {
+			for (let r = 0; r < level.rows; r++) {
+				for (let c = 0; c < level.cols; c++) {
+					const cell = level.cells[r][c];
+
+					if (cell.kind === "empty" ||
+						cell.kind === "source" ||
+						cell.kind === "goal") continue;
+
+					cell.rotation = Math.floor(Math.random() * 4);
+				}
+			}
+
+			attempts++;
+		} while (isSourceConnectedToGoal(level) && attempts < 100);
+
+		// Fall back to the original layout if shuffling fails.
+		if (isSourceConnectedToGoal(level)) {
+			level.cells = templateLevel.cells.map(
+				(row) => row.map((cell) => ({ ...cell }))
+			);
+		}
     	state.won = false;
     	setGridSolved(gridEl, false);
     	redrawGridFromLevel(gridEl, level, layoutEl);

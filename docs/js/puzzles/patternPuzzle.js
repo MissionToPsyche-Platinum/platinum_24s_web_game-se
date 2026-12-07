@@ -1,7 +1,27 @@
 import { solvePuzzle } from "../gameController.js";
+import { isPatternPuzzleSolved } from "./winConditions.js";
+import {
+    DIFFICULTY_CONFIG,
+    clampIndex,
+    createPattern,
+    getDifficultyConfig,
+    isCorrectStep,
+    isRoundComplete,
+    nextPatternLength,
+    nextTileIndex,
+} from "./patternPuzzleModel.js";
 
 const COLORS = ["red", "blue", "green", "yellow"];
 const COLOR_TONES_HZ = [329.63, 392.0, 261.63, 440.0]; // E4, G4, C4, A4
+const POPUP_IDS = [
+    "settingsPopUp",
+    "puzzleHelpPopUp",
+    "menuConfirmPopUp",
+    "exitPopUp",
+    "resetSettingsPopUp",
+];
+
+let activeKeyHandler = null;
 
 const TILE_DEFS = [
    { color: "red", icon: "asteroid.png", label: "asteroid", number: 1 },
@@ -16,29 +36,13 @@ function tileShapeMarkup({ icon }) {
    </span>`;
 }
 
-const DIFFICULTY_CONFIG = {
-   normal: {
-       startLength: 3,
-       maxLength: 6,
-       flashMs: 500,
-       gapMs: 250,
-   },
-   challenge: {
-       startLength: 4,
-       maxLength: 8,
-       flashMs: 350,
-       gapMs: 170,
-   },
-};
-
-function getDifficultyConfig() {
+function difficultyFromSettings() {
    const settings = window.getPyscheSettings?.();
-   const difficulty = settings?.difficulty === "challenge" ? "challenge" : "normal";
-   return DIFFICULTY_CONFIG[difficulty];
+   return getDifficultyConfig(settings?.difficulty);
 }
 
 export function startPatternPuzzle({ containerID }) {
-   const config = getDifficultyConfig();
+   const config = difficultyFromSettings();
    const difficultyLabel = config === DIFFICULTY_CONFIG.challenge ? "Challenge" : "Normal";
 
    containerID.innerHTML = `
@@ -49,7 +53,8 @@ export function startPatternPuzzle({ containerID }) {
                <p id="pattern-mode">Mode: ${difficultyLabel}. Change this in Settings → Difficulty for timed runs.</p>
            </header>
            <p id="pattern-a11y-hint" class="pattern-hint">
-               Watch the tiles light up, then click them in the same order.
+               Watch the tiles light up, then repeat them in order. Click a tile, or press 1–4
+               (1 asteroid, 2 spacecraft, 3 Falcon, 4 ion thruster).
            </p>
            <div id="pattern-pad" role="group" aria-label="Pattern tiles" aria-describedby="pattern-a11y-hint">
                ${TILE_DEFS.map((tile, index) => `
@@ -128,22 +133,26 @@ export function startPatternPuzzle({ containerID }) {
    }
 
 
-   function clearFeedbackClasses(tile) {
+   function showTileFeedback(tile, kind) {
+       if (!tile) return;
        tile.classList.remove(
            "pattern-tile--pressed",
            "pattern-tile--correct",
            "pattern-tile--wrong",
-           "pattern-tile--playback",
        );
-   }
-
-   function showTileFeedback(tile, kind) {
-       if (!tile) return;
-       clearFeedbackClasses(tile);
        tile.classList.add("pattern-tile--pressed");
        if (kind === "correct") tile.classList.add("pattern-tile--correct");
        if (kind === "wrong") tile.classList.add("pattern-tile--wrong");
-       setTimeout(() => clearFeedbackClasses(tile), 220);
+       const pressedClass = "pattern-tile--pressed";
+       const resultClass = kind === "correct"
+           ? "pattern-tile--correct"
+           : kind === "wrong"
+               ? "pattern-tile--wrong"
+               : null;
+       setTimeout(() => {
+           tile.classList.remove(pressedClass);
+           if (resultClass) tile.classList.remove(resultClass);
+       }, 220);
    }
     function setTilesDisabled(disabled) {
        tiles.forEach((t) => {
@@ -154,20 +163,17 @@ export function startPatternPuzzle({ containerID }) {
    }
 
 
-   function clampIndex(i) {
-       if (i < 0) return 0;
-       if (i >= tiles.length) return tiles.length - 1;
-       return i;
-   }
-
-
    function focusTile(i) {
-       focusedIndex = clampIndex(i);
+       focusedIndex = clampIndex(i, tiles.length);
        const t = tiles[focusedIndex];
        if (t && !t.disabled) t.focus({ preventScroll: true });
    }
 
-   async function showPattern() {
+	let isPlayingPattern = false;
+
+	async function showPattern() {
+	   if (isPlayingPattern) return;
+	   isPlayingPattern = true;
        acceptingInput = false;
        setTilesDisabled(true);
        userInput = [];
@@ -179,14 +185,11 @@ export function startPatternPuzzle({ containerID }) {
        acceptingInput = true;
        setTilesDisabled(false);
        focusTile(focusedIndex);
+	   isPlayingPattern = false;
    }
 
    function setStatus(message) {
        if (statusEl) statusEl.textContent = message;
-   }
-
-   function createPattern(length) {
-       return Array.from({ length }, () => Math.floor(Math.random() * COLORS.length));
    }
 
    function flashTile(index) {
@@ -205,55 +208,80 @@ export function startPatternPuzzle({ containerID }) {
        });
    }
 
-   async function onTileClick(event) {
-       if (!acceptingInput) return;
+   let stepLock = false;
 
-       const index = Number(event.currentTarget?.dataset.index);
-       if (Number.isNaN(index)) return;
+   function pressTile(index) {
+       if (!acceptingInput || stepLock || isPlayingPattern) return;
 
        const tile = tiles[index];
+       if (!tile || tile.disabled) return;
+
+       stepLock = true;
+       focusTile(index);
        playToneForIndex(index, { type: "press" });
        showTileFeedback(tile, "press");
-
-       await flashTile(index);
        userInput.push(index);
 
-       const step = userInput.length - 1;
-       if (userInput[step] !== pattern[step]) {
+       if (!isCorrectStep(userInput, pattern)) {
            playToneForIndex(index, { type: "wrong" });
            showTileFeedback(tile, "wrong");
            setStatus("Incorrect pattern. Try this round again.");
            acceptingInput = false;
            setTilesDisabled(true);
-           setTimeout(showPattern, 600);
+           stepLock = false;
+           setTimeout(showPattern, 1300);
            return;
        }
-        showTileFeedback(tile, "correct");
 
-       if (userInput.length === pattern.length) {
-           if (currentLength >= config.maxLength) {
+       showTileFeedback(tile, "correct");
+
+       if (isRoundComplete(userInput, pattern)) {
+           if (isPatternPuzzleSolved(userInput, pattern, config.maxLength)) {
                playToneForIndex(index, { type: "correct" });
                setStatus("Great memory! Pattern solved.");
                acceptingInput = false;
+               stepLock = false;
                solvePuzzle();
                return;
            }
 
-           currentLength += 1;
-           pattern = createPattern(currentLength);
+           currentLength = nextPatternLength(currentLength, config.maxLength);
+           pattern = createPattern(currentLength, COLORS.length);
            playToneForIndex(index, { type: "correct" });
            setStatus("Correct! Next pattern is longer.");
+           acceptingInput = false;
            setTilesDisabled(true);
-           setTimeout(showPattern, 700);
+           stepLock = false;
+           setTimeout(showPattern, 900);
+           return;
        }
+
+       stepLock = false;
    }
 
- function onKeyDown(e) {
-       // Ignore if user is typing in an input somewhere (future-proof).
-       const tag = e.target?.tagName;
-       if (tag === "INPUT" || tag === "TEXTAREA" || e.target?.isContentEditable) return;
+   function isPopupOpen() {
+       return POPUP_IDS.some((id) => {
+           const popup = document.getElementById(id);
+           return popup && getComputedStyle(popup).display !== "none";
+       });
+   }
 
-       // Global shortcuts for this puzzle region.
+   function onTileClick(event) {
+       const index = Number(event.currentTarget?.dataset.index);
+       if (Number.isNaN(index)) return;
+       pressTile(index);
+   }
+
+   function onKeyDown(e) {
+       if (!containerID.isConnected || !containerID.querySelector("#pattern-pad")) return;
+       if (window.isGamePaused?.() || isPopupOpen()) return;
+
+       const target = e.target;
+       if (target instanceof Element &&
+           (target.closest("input, textarea, select") || target.isContentEditable)) {
+           return;
+       }
+
        if (e.key === "r" || e.key === "R") {
            e.preventDefault();
            showPattern();
@@ -263,26 +291,19 @@ export function startPatternPuzzle({ containerID }) {
        const numberIndex = ["1", "2", "3", "4"].indexOf(e.key);
        if (numberIndex !== -1) {
            e.preventDefault();
-           if (!tiles[numberIndex]?.disabled) tiles[numberIndex].click();
+           pressTile(numberIndex);
            return;
        }
 
-       const move = (di) => {
+       if (e.key.startsWith("Arrow")) {
            e.preventDefault();
-           focusTile(focusedIndex + di);
-       };
-
-       // 2x2 grid: indices 0 1 / 2 3
-       if (e.key === "ArrowLeft") return move(focusedIndex % 2 === 1 ? -1 : 0);
-       if (e.key === "ArrowRight") return move(focusedIndex % 2 === 0 ? 1 : 0);
-       if (e.key === "ArrowUp") return move(focusedIndex >= 2 ? -2 : 0);
-       if (e.key === "ArrowDown") return move(focusedIndex <= 1 ? 2 : 0);
+           focusTile(nextTileIndex(focusedIndex, e.key, tiles.length));
+           return;
+       }
 
        if (e.key === "Enter" || e.key === " ") {
-           // Space key is " " in key values.
            e.preventDefault();
-           const t = tiles[focusedIndex];
-           if (t && !t.disabled) t.click();
+           pressTile(focusedIndex);
        }
    }
 
@@ -297,6 +318,11 @@ export function startPatternPuzzle({ containerID }) {
    });
 
    replayButton?.addEventListener("click", showPattern);
-   containerID.addEventListener("keydown", onKeyDown);
+
+   if (activeKeyHandler) {
+       document.removeEventListener("keydown", activeKeyHandler);
+   }
+   activeKeyHandler = onKeyDown;
+   document.addEventListener("keydown", activeKeyHandler);
    showPattern();
 }

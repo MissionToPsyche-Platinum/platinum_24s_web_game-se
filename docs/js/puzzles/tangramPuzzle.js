@@ -1,4 +1,8 @@
 import { solvePuzzle } from "../gameController.js";
+import { isTangramSolved } from "./winConditions.js";
+import { calculateCenter , checkPosition} from "./tangramPuzzleModel.js";
+import { playTone } from "../uiSounds.js";
+import { puzzleCombos } from "./tangramPuzzleCombos.js";
 
 export function startTangramPuzzle({ containerID }) {
     const settings = typeof window !== "undefined" ? window.getPyscheSettings?.() : undefined;
@@ -13,192 +17,9 @@ export function startTangramPuzzle({ containerID }) {
 
     const svg = document.getElementById("tangram-svg");
 
-    const puzzleCombos = [
-
-        {
-            name: "triangle",
-            outline: "700,0 500,400 900,400",
-            pieces: [
-            { id: "piece1", type: "triangle", points: "50,0 250,0 150,200", color: "#ef5966", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece2", type: "triangle", points: "250,200 450,200 350,0", color: "#A66A3F", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece3", type: "triangle", points: "0,400 100,200 200,400", color: "#f9a000", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece4", type: "triangle", points: "200,400 300,200 400,400", color: "#ab64a5", inPlace: false, x: 0, y: 0, rotation: 0}
-            ],
-            solution: [
-                { 
-                    id: "spot1", 
-                    type: "triangle", 
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 550, y: 200, rotation: 0 },
-                        piece2: { x: 350, y: 133.33, rotation: 180 },
-                        piece3: { x: 600, y: -66.67, rotation: 180 },
-                        piece4: { x: 400, y: -66.67, rotation: 180 }
-                    }   
-                },
-                { 
-                    id: "spot2", 
-                    type: "triangle", 
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 550, y: 66.67, rotation: 180 },
-                        piece2: { x: 350, y: 0, rotation: 0 },
-                        piece3: { x: 600, y: -200, rotation: 0 },
-                        piece4: { x: 400, y: -200, rotation: 0 }
-                    }   
-                },
-                { 
-                    id: "spot3", 
-                    type: "triangle", 
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 450, y: 266.67, rotation: 180 },
-                        piece2: { x: 250, y: 200, rotation: 0 },
-                        piece3: { x: 500, y: 0, rotation: 0 },
-                        piece4: { x: 300, y: 0, rotation: 0 }
-                    }   
-                },
-                { 
-                    id: "spot4", 
-                    type: "triangle", 
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 650, y: 266.67, rotation: 180 },
-                        piece2: { x: 450, y: 200, rotation: 0 },
-                        piece3: { x: 700, y: 0, rotation: 0 },
-                        piece4: { x: 500, y: 0, rotation: 0 }
-                    }   
-                },
-            ]
-        },
-        {
-            name: "square",
-            outline: "500,0 500,400 900,400 900,0",
-            pieces: [
-            { id: "piece1", type: "triangle", points: "50,0 250,0 150,200", color: "#ef5966", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece2", type: "triangle", points: "250,200 450,200 350,0", color: "#A66A3F", inPlace: false, x: -20, y: 250, rotation: 0},
-            { id: "piece3", type: "largeTriangle", points: "0,400 0,0 200,400", color: "#f9a000", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece4", type: "triangle", points: "200,400 300,200 400,400", color: "#ab64a5", inPlace: false, x: 0, y: 250, rotation: 0},
-            { id: "piece5", type: "triangle", points: "600,450 700,650 800,450", color: "#00ffff", inPlace: false, x: 0, y: 0, rotation: 0},
-            { id: "piece6", type: "largeTriangle", points: "700,0 900,400 900,0", color: "#ff00ff", inPlace: false, x: -450, y: 0, rotation: 0}
-            ],
-            solution: [
-                { 
-                    id: "spot1", 
-                    type: "triangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 450, y: 0, rotation: 0 },
-                        piece2: { x: 250, y: -66.67, rotation: 180 },
-                        piece4: { x: 300, y: -266.67, rotation: 180 },
-                        piece5: { x: -100, y: -450, rotation: 0 }
-                    }
-                },
-                { 
-                    id: "spot2",
-                    type: "triangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 550, y: 66.67, rotation: 180 },
-                        piece2: { x: 350, y: 0, rotation: 0 },
-                        piece4: { x: 400, y: -200, rotation: 0 },
-                        piece5: { x: 0, y: -383.33, rotation: 180 }
-                    }
-                },
-                {
-                    id: "spot3",
-                    type: "triangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 650, y: 266.67, rotation: 180 },
-                        piece2: { x: 450, y: 200, rotation: 0 },
-                        piece4: { x: 500, y: 0, rotation: 0 },
-                        piece5: { x: 100, y: -183.33, rotation: 180 }
-                    }
-                },
-                {
-                    id: "spot4",
-                    type: "triangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece1: { x: 550, y: 200, rotation: 0 },
-                        piece2: { x: 350, y: 133.33, rotation: 180 },
-                        piece4: { x: 400, y: -66.67, rotation: 180 },
-                        piece5: { x: 0, y: -250, rotation: 0 }
-                    }
-                },
-                {
-                    id: "spot5",
-                    type: "largeTriangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece3: { x: 500, y: 0, rotation: 0 },
-                        piece6: { x: -266.67, y: 133.33, rotation: 180 }
-                    }
-                },
-                {
-                    id: "spot6",
-                    type: "largeTriangle",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece3: { x: 766.67, y: -133.33, rotation: 180 },
-                        piece6: { x: 0, y: 0, rotation: 0 }
-                    }
-                }
-
-            ]
-        },
-
-        {
-            name: "rectangle",
-            outline: "250,0 250,400 500,400 500,0",
-            pieces: [
-            { id: "piece1", type: "lgTriangle" ,  points: "250,0 500,0 500,200", color: "#ef5966", inPlace: false, x: -260, y: 225, rotation: 0},
-            { id: "piece2", type: "lgPent" , points: "250,0 250,400 400,200 400,120", color: "#A66A3F", inPlace: false, x: 350, y: 0, rotation: 0},
-            { id: "piece3", type: "smTriangle" , points: "250,400 400,200 400,400", color: "#f9a000", inPlace: false, x: -250, y: -200, rotation: 0},
-            { id: "piece4", type: "smPent" , points: "400,120 400,300 500,300 500,200", color: "#ab64a5", inPlace: false, x: -325, y: 300, rotation: 0},
-            { id: "piece5", type: "square" , points: "400,300 400,400 500,400 500,300", color: "#00ffff", inPlace: false, x: 75, y: 150, rotation: 0}
-            ],
-            solution: [
-                { 
-                    id: "spot1",
-                    type: "lgTriangle",
-                    occupied: false,
-                    possiblePlacements: {piece1: { x: 0, y: 0, rotation: 0 }}
-                },
-                { 
-                    id: "spot2",
-                    type: "lgPent",
-                    occupied: false,
-                    possiblePlacements: {piece2: { x: 0, y: 0, rotation: 0 }}
-                },
-                { 
-                    id: "spot3",
-                    type: "smTriangle",
-                    occupied: false,
-                    possiblePlacements: {piece3: { x: 0, y: 0, rotation: 0 }}
-                },
-                { 
-                    id: "spot4",
-                    type: "smPent",
-                    occupied: false,
-                    possiblePlacements: {piece4: { x: 0, y: 0, rotation: 0 }}
-                },
-                { 
-                    id: "spot5",
-                    type: "square",
-                    occupied: false,
-                    possiblePlacements: {
-                        piece5: { x: 0, y: 0, rotation: 0 }
-                    }
-                }
-
-            ]
-        }
-
-    ];
     
-    const randomConfig = puzzleCombos[Math.floor(Math.random() * puzzleCombos.length)];
+    //Force state change of puzzle so when restarting a game you cannot get a pre-solved puzzle
+    const randomConfig = structuredClone(puzzleCombos[Math.floor(Math.random() * puzzleCombos.length)]);
     
 
     if (difficulty === "challenge") {
@@ -214,71 +35,25 @@ export function startTangramPuzzle({ containerID }) {
     enableDragAndDrop(svg, randomConfig.pieces, randomConfig.solution, difficulty);
 }
 
-function calculateCetner(points) {
-    const coords = points.split(" ").map(p => {
-        const [x, y] = p.split(",").map(Number);
-        return { x, y };
-    });
-
-    let sumX = 0, sumY = 0;
-    coords.forEach(coord => {
-        sumX += coord.x;
-        sumY += coord.y;
-    });
-
-    return { cx: sumX / coords.length, cy: sumY / coords.length };
+function playCorrectPos() {
+    playTone({ freq: 620, duration: 0.09, peak: 0.1, type: "sine" });
 }
 
-function checkPosition(piece , solution) {
-    const tolerance = 20;
-
-    for (const spot of solution){
-
-        if (piece.type !== spot.type) {
-            continue;
-        }
-
-        if (spot.occupied) {
-            continue;
-        }   
-
-        const checkedPlacement = spot.possiblePlacements[piece.id];
-        if (!checkedPlacement) {
-            continue;
-        }
-
-        const dx = Math.abs(piece.x - checkedPlacement.x);
-        const dy = Math.abs(piece.y - checkedPlacement.y);
-
-        const correctRotation = piece.rotation % 360 === checkedPlacement.rotation;
-
-        if(dx < tolerance && dy < tolerance && correctRotation) {
-            piece.inPlace = true;
-            spot.occupied = true;
-
-            piece.x = checkedPlacement.x;
-            piece.y = checkedPlacement.y;
-            piece.rotation = checkedPlacement.rotation;
-
-            const target = document.getElementById(piece.id);
-            const { cx, cy } = calculateCetner(piece.points);
-            target.setAttribute("transform", `translate(${piece.x}, ${piece.y}) rotate(${piece.rotation}, ${cx}, ${cy})`);
-            target.style.cursor = "default";
-
-            return;
-        }
-    }
+function playPuzzleWin() {
+    playTone({ freq: 523, duration: 0.1, peak: 0.12, type: "sine" });
+    playTone({ freq: 659, duration: 0.11, peak: 0.12, type: "sine", delay: 0.09 });
+    playTone({ freq: 784, duration: 0.16, peak: 0.13, type: "sine", delay: 0.18 });
 }
 
 function checkWin(pieces) {
-    if(pieces.every(p => p.inPlace)) {
+    if(isTangramSolved(pieces)) {
         solvePuzzle();
     }
 }
 
 function constrainPosition(svg, piece, x, y) {
     const viewBox = svg.viewBox.baseVal;
-    const { cx, cy } = calculateCetner(piece.points);
+    const { cx, cy } = calculateCenter(piece.points);
     const angle = piece.rotation * Math.PI / 180;
     
     const points = piece.points.split(" ").map(point => {
@@ -314,7 +89,7 @@ function renderTangram(svg, puzzle) {
         piece.y = position.y;
         const polygon = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
 
-        const { cx, cy } = calculateCetner(piece.points);
+        const { cx, cy } = calculateCenter(piece.points);
         polygon.setAttribute("id", piece.id);
         polygon.setAttribute("points", piece.points);
         polygon.setAttribute("fill", piece.color);
@@ -335,7 +110,7 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         };
     };
 
-    svg.addEventListener("mousedown", (e) => {
+    svg.addEventListener("pointerdown", (e) => {
         const target = e.target;
         if (target.tagName !== "polygon" || target.id === "outline") {
             return;
@@ -346,6 +121,10 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
             return;
         }
 
+        e.preventDefault();
+		//fix for challenge mode not rotating
+        //svg.setPointerCapture?.(e.pointerId);
+		target.setPointerCapture?.(e.pointerId);
         const point = getSvgPoint(e);
         selectedPiece = piece;
         offsetX = point.x - piece.x;
@@ -353,9 +132,7 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         target.style.cursor = "grabbing";
     });
 
-    //svg.addEventListener("mouse")
-
-    svg.addEventListener("mousemove", (e) => {
+    svg.addEventListener("pointermove", (e) => {
         if (!selectedPiece) return;
 
         const point = getSvgPoint(e);
@@ -363,18 +140,28 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         selectedPiece.x = position.x;
         selectedPiece.y = position.y;
         const target = document.getElementById(selectedPiece.id);
-        const { cx, cy } = calculateCetner(selectedPiece.points);
+        const { cx, cy } = calculateCenter(selectedPiece.points);
         target.setAttribute("transform", `translate(${selectedPiece.x}, ${selectedPiece.y}) rotate(${selectedPiece.rotation}, ${cx}, ${cy})`);
     });
 
-    svg.addEventListener("mouseup", (e) => {
+    svg.addEventListener("pointerup", (e) => {
         if (!selectedPiece) return;
         const target = document.getElementById(selectedPiece.id);
-        checkPosition(selectedPiece , solution);
+
+        const inPosition = checkPosition(selectedPiece , solution);
+
+        if (inPosition) {
+            const target = document.getElementById(selectedPiece.id);
+            const { cx, cy } = calculateCenter(selectedPiece.points);
+            target.setAttribute("transform", `translate(${selectedPiece.x}, ${selectedPiece.y}) rotate(${selectedPiece.rotation}, ${cx}, ${cy})`);
+            target.style.cursor = "default";
+            playCorrectPos();
+        }
         checkWin(pieces);
-        target.style.cursor = "grab";
-        selectedPiece = null;
+		target.style.cursor = inPosition ? "default" : "grab";
+		selectedPiece = null;
     });
+    svg.addEventListener("pointercancel", () => { selectedPiece = null; });
 
 
 
@@ -388,7 +175,7 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         if (piece.inPlace || !piece || piece.type === "square") {
             return;
         }
-        const { cx, cy } = calculateCetner(piece.points);
+        const { cx, cy } = calculateCenter(piece.points);
         piece.rotation = (piece.rotation + 90) % 360;
         const position = constrainPosition(svg, piece, piece.x, piece.y);
         piece.x = position.x;
@@ -397,5 +184,3 @@ function enableDragAndDrop(svg, pieces, solution, difficulty) {
         });
     }
 }
-
-const puzzleHeader = document.getElementById("puzzle-header");

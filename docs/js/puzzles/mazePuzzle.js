@@ -1,24 +1,13 @@
 import { solvePuzzle } from '../gameController.js';
+import { isMazeSolved } from './winConditions.js';
 export function startMazePuzzle({ containerID }) {
     const settings = typeof window !== "undefined" ? window.getPyscheSettings?.() : undefined;
     const difficulty = settings?.difficulty === "challenge" ? "challenge" : "normal";
 
     let location = [];
     let index = 0;
-
-    let isValidMove = false;
-    let isProgress = false;
-    let isJunction = false;
-    let isBackwards = false;
-    let randomMove = 0;
-    let lastMove = randomMove;
-    const junctionsQueue = [];
     const moveHistory = [];
     let endTile = 0;
-    let isWon = false;
-    const delay = (ms) => new Promise(resolve => setTimeout(resolve, ms));
-
-
 
     const icon_top = document.createElement('img');
     const icon_bottom = document.createElement('img');
@@ -30,9 +19,6 @@ export function startMazePuzzle({ containerID }) {
     icon_bottom.src = './images/maze/psyche_spacex_falcon9_transparent_resized_bottom.png';
     icon_left.src = './images/maze/psyche_spacex_falcon9_transparent_resized_left.png';
     icon_right.src = './images/maze/psyche_spacex_falcon9_transparent_resized_right.png';
-
-    // const rocket_icon_width = difficulty === 'normal' ? 40 : 28;
-    // const rocket_icon_height = difficulty === 'normal' ? 45 : 30;
 
     icon_top.classList.add('maze-rocket-icon');
     icon_bottom.classList.add('maze-rocket-icon');
@@ -50,14 +36,6 @@ export function startMazePuzzle({ containerID }) {
     const NUM_TILES = difficulty === "normal" ? 100 : 225;
     const NUM_COLS = difficulty === "normal" ? 10 : 15;
     const NUM_ROWS = difficulty === "normal" ? 10 : 15;
-
-    class junction {
-        constructor(index, pathsTaken, possibleMoves) {
-            this.index = index;
-            this. pathsTaken = pathsTaken;
-            this.possibleMoves = possibleMoves;
-        }
-    }
 
     class mazeTile {
         constructor(top, bottom, left, right, text) {
@@ -77,7 +55,7 @@ export function startMazePuzzle({ containerID }) {
                     <p class='maze-instructions'>Use the arrow keys or the movement buttons (below) to navigate to Psyche</p>
                 </header>
                 <div class="maze-container" id="gridContainer">
-                    <div data-id="0" class="maze-item" tabIndex = "-1", id="start-tile"></div>
+                    <div data-id="0" class="maze-item" id="start-tile"></div>
                     <div data-id="1" class="maze-item">Tile 1</div>
                     <div data-id="2" class="maze-item">Tile 2</div>
                     <div data-id="3" class="maze-item">Tile 3</div>
@@ -453,22 +431,9 @@ export function startMazePuzzle({ containerID }) {
 
     const tileClass = difficulty === "normal" ? ".maze-item" : ".maze-challenge-item";
 
-    const mazeItems = document.querySelectorAll(tileClass);
     populateMazePuzzle();
 
-    let isAutorun = false;
-
-    // if (difficulty === 'challenge') {
-    //     const autorunButton = document.getElementById("maze-toggle-auto");
-    //     autorunButton.addEventListener('click', toggleAutorun);
-    // }
-
-    const startTile = document.getElementById("start-tile");
-    startTile.focus();
-
-    mazeItems.forEach(item => {
-        item.addEventListener('keydown', handleKeyDown);
-    });
+    window.addEventListener('keydown', handleKeyDown)
 
     const upButton = document.getElementById("maze-up-button");
     const downButton = document.getElementById("maze-down-button");
@@ -480,27 +445,11 @@ export function startMazePuzzle({ containerID }) {
     rightButton.addEventListener("click", moveRight);
     leftButton.addEventListener("click", moveLeft);
 
-    function toggleAutorun () {
-        if (isAutorun) {
-            console.log("end auto");
-            endrunMaze();
-        }
-        else {
-            console.log("start atuo");
-            isValidMove = false;
-            isProgress = false;
-            isWon = false;
-            runMaze();
-        }
-        isAutorun = !isAutorun;
-    }
 
     function populateMazePuzzle () {
         generateMaze();
         
         setBorderStyle();
-        isBackwards = false;
-        isWon = false;
 
         const mazeItems = document.querySelectorAll(tileClass);
 
@@ -596,114 +545,11 @@ export function startMazePuzzle({ containerID }) {
         }
     }
 
-    function detectJunction() {
-        const moves = findPossibleMoves();
-        
-        if (moves.length >= 3) {
-            const move = getMoveFromPreviousMove(randomMove);
-            if (junctionsQueue.length === 0) {
-                junctionsQueue.push(new junction(index, [move], moves));
-                isJunction = true;
-                return;
-            }
-            for (let i = 0; i < junctionsQueue.length; i++) {
-                if (junctionsQueue[i].index === index) {
-                    return;
-                }
-            }
-            junctionsQueue.push(new junction(index, [move], moves));
-            isJunction = true;
-            return;
-        }
-        isJunction = false;
-    }
-
-    function findPossibleMoves () {
-        let arr = [];
-        if (location[index].top) {
-            arr.push(1)
-        }
-        if (location[index].bottom) {
-            arr.push(2)
-        }
-        if (location[index].left) {
-            arr.push(3)
-        }
-        if (location[index].right) {
-            arr.push(4)
-        }
-        return arr;
-    }
-
-    function getMoveFromPreviousMove (move) {
-        if (move === 1) {
-            return 2;
-        }
-        if (move === 2) {
-            return 1;
-        }
-        if (move === 3) {
-            return 4;
-        }
-        if (move === 4) {
-            return 3;
-        }
-        return -1;
-    }
-
-    async function reverseToJunction() {
-        await delay(125);
-        const junction = junctionsQueue[junctionsQueue.length - 1];
-
-        if (junction !== undefined) {
-        
-            while (index !== junctionsQueue[junctionsQueue.length - 1].index) {
-                if (moveHistory[moveHistory.length - 1] === 1) {
-                    isBackwards = true;
-                    await moveDown();
-                }
-                else if (moveHistory[moveHistory.length - 1] === 2) {
-                    isBackwards = true;
-                    await moveUp();
-                }
-                else if (moveHistory[moveHistory.length - 1] === 3) {
-                    isBackwards = true;
-                    await moveRight();
-                }
-                else if (moveHistory[moveHistory.length - 1] === 4) {
-                    isBackwards = true;
-                    await moveLeft();
-                }
-                moveHistory.pop();
-
-                await delay(125);
-            }
-            isBackwards = false;
-            lastMove = 6;
-            isJunction = true;
-            if (junction.pathsTaken.length >= junction.possibleMoves.length) {
-                junctionsQueue.pop();
-                if (junctionsQueue.length > 0) {
-                    isBackwards = true;
-                    await reverseToJunction();
-                }
-            }
-        }
-    }
-
-    async function moveUp () {
-        // if (index - NUM_COLS < 0) {
-        //     return;
-        // }
-        // console.log(location[index]);
+    function moveUp () {
         if (location[index].top && location[index - NUM_COLS].bottom) {
-            isValidMove = true;
             location[index].text = "";
             index  = index - NUM_COLS;
             detectWin();
-            if (!isBackwards) {
-                detectJunction();
-            }
             const mazeItems = document.querySelectorAll(tileClass);
             mazeItems.forEach((item, i) => {
                 if (i === endTile) {
@@ -716,28 +562,14 @@ export function startMazePuzzle({ containerID }) {
                     item.textContent = location[i].text;
                 }
             });
-            if (!isBackwards) {
-                moveHistory.push(randomMove);
-            }
-            if ((!location[index].top && !location[index].left && !location[index].right) && index < NUM_TILES) {
-                await reverseToJunction();
-            }
         }
     }
 
-    async function moveDown () {
-        // if (index + NUM_COLS >= location.length) {
-        //     return;
-        // }
-        // console.log(location[index]);
+    function moveDown () {
         if (location[index].bottom && location[index + NUM_COLS].top) {
-            isValidMove = true;
             location[index].text = "";
             index  = index + NUM_COLS;
             detectWin();
-            if (!isBackwards) {
-                detectJunction();
-            }
             const mazeItems = document.querySelectorAll(tileClass);
             mazeItems.forEach((item, i) => {
                 if (i === endTile) {
@@ -750,27 +582,14 @@ export function startMazePuzzle({ containerID }) {
                     item.textContent = location[i].text;
                 }
             });
-            if (!isBackwards) {
-                moveHistory.push(randomMove);
-            }
-            if ((!location[index].bottom && !location[index].right && !location[index].left) && index < NUM_TILES) {
-                await reverseToJunction();
-            }
         }
     }
 
-    async function moveRight () {
-        // if (index >= 19 && (index - 19) % 20 === 0 && index < location.length) {
-        //     return
-        // }
+    function moveRight () {
         if (location[index].right && location[index + 1].left) {
-            isValidMove = true;
             location[index].text = "";
             index++;
             detectWin();
-            if (!isBackwards) {
-                detectJunction();
-            }
             const mazeItems = document.querySelectorAll(tileClass);
             mazeItems.forEach((item, i) => {
                 if (i === endTile) {
@@ -783,27 +602,14 @@ export function startMazePuzzle({ containerID }) {
                     item.textContent = location[i].text;
                 }
             });
-            if (!isBackwards) {
-                moveHistory.push(randomMove);
-            }
-            if ((!location[index].bottom && !location[index].right && !location[index].top) && index < NUM_TILES) {
-                await reverseToJunction();
-            }
         }
     }
 
-    async function moveLeft () {
-        // if (index % 20 === 0) {
-        //     return;
-        // }
+    function moveLeft () {
         if (location[index].left && location[index - 1].right) {
-            isValidMove = true;
             location[index].text = "";
             index--;
             detectWin();
-            if (!isBackwards) {
-                detectJunction();
-            }
             const mazeItems = document.querySelectorAll(tileClass);
             mazeItems.forEach((item, i) => {
                 if (i === endTile) {
@@ -816,28 +622,16 @@ export function startMazePuzzle({ containerID }) {
                     item.textContent = location[i].text;
                 }
             });
-            if (!isBackwards) {
-                moveHistory.push(randomMove);
-            }
-            if ((!location[index].bottom && !location[index].top && !location[index].left) && index < NUM_TILES) {
-                await reverseToJunction();
-            }
         }
     }
 
     function detectWin () {
-        if (index === endTile) {
-            isWon = true;
-            endrunMaze();
+        if (isMazeSolved(index, endTile)) {
 
             solvePuzzle();
             index = 0;
-            const mazeItems = document.querySelectorAll(tileClass);
-            // const autorunButton = document.getElementById("maze-toggle-auto");
-            // autorunButton.removeEventListener('click', toggleAutorun);
-            mazeItems.forEach(item => {
-                item.removeEventListener('keydown', handleKeyDown);
-            });
+            
+            window.removeEventListener('keydown', handleKeyDown)
 
             upButton.removeEventListener("click", moveUp);
             downButton.removeEventListener("click", moveDown);
@@ -867,6 +661,7 @@ export function startMazePuzzle({ containerID }) {
     }
 
     function handleKeyDown (event) {
+        if (window.isGamePaused?.()) return;
         switch (event.key) {
             case "ArrowUp":
                 event.preventDefault();
@@ -885,132 +680,5 @@ export function startMazePuzzle({ containerID }) {
                 moveRight();
                 break;
         }
-    }
-
-    function endrunMaze () {
-        isValidMove = true;
-        isProgress = true;
-        isWon = true;
-    }
-
-    async function runMaze() {
-        while (!isWon) {
-            isProgress = false;
-            isValidMove = false;
-            if (!isBackwards) {
-                while (!isProgress && !isValidMove) {
-                    randomMove = Math.floor(Math.random() * 4) + 1;
-                    if (randomMove === 1 && validateMove(randomMove)) {
-                        if (lastMove !== 2) {
-                            lastMove = randomMove;
-                            await moveUp();
-                            isProgress = true;
-                        }
-                    }
-                    if (randomMove === 2 && validateMove(randomMove)) {
-                        if (lastMove !== 1) {
-                            lastMove = randomMove;
-                            await moveDown();
-                            isProgress = true;
-                        }
-                    }
-                    if (randomMove === 3 && validateMove(randomMove)) {
-                        if (lastMove !== 4) {
-                            lastMove = randomMove;
-                            await moveLeft();
-                            isProgress = true;
-                        }
-                    }
-                    if (randomMove === 4 && validateMove(randomMove)) {
-                        if (lastMove !== 3) {
-                            lastMove = randomMove;
-                            await moveRight();
-                            isProgress = true;
-                        }
-                    }
-                }
-            }
-            await delay(125);
-        }
-    }
-
-    function newJunctionMove (move) {
-        const junction = junctionsQueue[junctionsQueue.length - 1];
-        if (junction !== undefined) {
-            const direction = isBackwards ? "backwards" : "forwards";
-            console.log(`checking for new move at junction ${junction.index}. Prev moves: ${junction.pathsTaken} out of ${junction.possibleMoves} while heading ${direction}`);
-            if ((!junction.pathsTaken.includes(move) && junction.possibleMoves.includes(move)) && 
-            (junction.possibleMoves.length !== junction.pathsTaken.length)) {
-                junction.pathsTaken.push(move);
-                console.log(`move ${move} added from njm @ junction ${junction.index}`);
-                return true;
-            }
-            return false;
-        }
-        return false;
-    }
-
-    function validateMove(move) {
-        let isNewMove = false;;
-        if(isJunction) {
-            isNewMove = newJunctionMove(move);
-        }
-        if (move === 1) {
-            if (isJunction) {
-                if (index - NUM_COLS >= 0 && isNewMove) {
-                    if (location[index].top && location[index - NUM_COLS].bottom) {
-                        return true;
-                    }
-                }
-            }
-            else if (index - NUM_COLS >= 0) {
-                if (location[index].top && location[index - NUM_COLS].bottom) {
-                    return true;
-                }
-            }
-        }
-        else if (move === 2) {
-            if (isJunction) {
-                if (index + NUM_COLS < location.length && isNewMove) {
-                    if (location[index].bottom && location[index + NUM_COLS].top) {
-                        return true;
-                    }
-                }
-            }
-            else if (index + NUM_COLS < location.length) {
-                if (location[index].bottom && location[index + NUM_COLS].top) {
-                    return true;
-                }
-            }
-        }
-        else if (move === 3) {
-            if (isJunction) {
-                if (index % 20 !== 0 && isNewMove) {
-                    if (location[index].left && location[index - 1].right) {
-                        return true;
-                    }
-                }
-            }
-            else if (index % 20 !== 0) {
-                if (location[index].left && location[index - 1].right) {
-                    return true;
-                }
-            }
-        }
-        else if (move === 4) {
-            if (isJunction) {
-                if ((index < 19 || (index - 19) % 20 !== 0 || index >= location.length) && isNewMove) {
-                    if (location[index].right && location[index + 1].left) {
-                        return true;
-                    }
-                }
-            }
-            else if (index < 19 || (index - 19) % 20 !== 0 || index >= location.length) {
-                if (location[index].right && location[index + 1].left) {
-                    return true;
-                }
-            }
-        }
-        return false;
     }
 }
