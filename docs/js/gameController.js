@@ -266,6 +266,7 @@ function skipPuzzle() {
         puzzleSkippedMessage.style.display = 'block';
         solvePuzzleMessage.style.display = 'none';
         tryShowMissionIntel(MISSION_INTEL_TRIGGER.skip);
+        nextPuzzleButton.disabled = false;
         puzzleHelpButton.disabled = true;
         updateSkipButtonState(false);
         markLatestPuzzle("skipped");
@@ -290,6 +291,7 @@ export function solvePuzzle() {
     puzzleSolvedMessage.style.display = 'block';
     solvePuzzleMessage.style.display = 'none';
     tryShowMissionIntel(MISSION_INTEL_TRIGGER.solve);
+    nextPuzzleButton.disabled = false;
     puzzleHelpButton.disabled = true;
     updateSkipButtonState(false);
     markLatestPuzzle("solved");
